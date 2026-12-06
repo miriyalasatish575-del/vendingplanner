@@ -1,42 +1,30 @@
 # Vending Shelf Planner
 
-A 3D vending machine shelf planner with an AI assistant that anyone can use without signing in.
+A free 3D vending machine shelf planner for pusher (drink) shelves. Anyone can use it: no login,
+no account, no API key. Everything runs in the browser.
 
-- `index.html` is the whole app (3D machine, calculator, assistant chat).
-- `api/chat.js` is a small server function. It keeps your Anthropic API key secret and sends the
-  chat to Claude. The page itself runs the calculator tools the assistant asks for.
+- **3D machine**: rails, slots, shelves, products and pushers at true scale.
+- **Next shelf**: put a product on a shelf and get the slot for the shelf above.
+- **Fill machine**: list your drinks and bottle counts; it places the shelves and products.
+- **Leftovers**: find where a leftover product fits.
+- **Measurements**: all machine measurements, editable.
+- **Helper chat** (button in the corner): answers short questions like "20 Coke 12 cm, where?"
+  or "Can 7 shelves fit?". It is built into the page, not an AI service, so it is free.
 
-The same `index.html` also works as a claude.ai artifact. There, visitors use their own claude.ai
-sign-in. On your own website it uses `/api/chat` instead.
+`machine-measurements.pdf` is a printable sheet of the machine's measurements.
 
-## Put it online (Vercel, free plan)
+## Put it online for free (GitHub Pages)
 
-1. Get an API key: sign in at https://platform.claude.com, open **API keys**, create one.
-   Under **Limits**, set a monthly spend limit (for example $20), because every visitor's
-   question is charged to you.
-2. Put this folder in a GitHub repository (only this `vending-planner` folder).
-3. Sign in at https://vercel.com, choose **Add New → Project**, and import that repository.
-4. Before deploying, open **Environment Variables** and add
-   `ANTHROPIC_API_KEY` = your key.
-5. Press **Deploy**. Vercel gives you a link like `https://vending-shelf-planner.vercel.app`.
-   Share that link: anyone can open it and use the assistant.
+1. Open the repository on GitHub, go to **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**,
+   branch **main**, folder **/ (root)**, and press **Save**.
+3. After a minute the page shows the link, for example
+   `https://miriyalasatish575-del.github.io/vendingplanner/`. Share that link.
 
-Never put the key in `index.html` or commit it to GitHub.
+Every push to `main` updates the live site.
 
-## Cost and limits
+## Measurements used
 
-- Model: Claude Opus 5.5 at low effort. A typical question costs a fraction of a cent to a
-  few cents, depending on how many calculator steps it needs.
-- Each visitor is limited to 60 assistant calls per 10 minutes (see `MAX_CALLS` in `api/chat.js`).
-- If Claude declines a request for safety reasons, the server lets the API retry it on another
-  model automatically (`fallbacks: "default"`). Remove those two lines to turn that off.
-
-## Try it on your computer
-
-```
-npm install
-npx vercel dev
-```
-
-Then open http://localhost:3000. `vercel dev` needs `ANTHROPIC_API_KEY` set in your terminal
-or in a `.env.local` file (keep that file out of git).
+Rail 112 cm with 54 slots (2.074 cm per slot), slot to shelf floor 2.5 cm, shelf hangs 2.3 cm below
+its slot, pusher 10 cm, space above product 1.5 cm, 10 lanes of about 6.7 cm, lane depth 45 cm
+(assumed). Change them in the Measurements tab.
