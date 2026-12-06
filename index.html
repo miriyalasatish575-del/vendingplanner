@@ -81,8 +81,17 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .scroll{overflow-x:auto}
 .check{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);margin:4px 0 12px}
 .check input{width:20px;height:20px}
-.chat{display:flex;flex-direction:column;gap:10px}
-.log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding:2px}
+.log{display:flex;flex-direction:column;gap:10px;flex:1;min-height:120px;overflow-y:auto;padding:2px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 16px;border:0;border-radius:26px;background:var(--red);color:#fff;font:700 15px Inter,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.fab:hover{background:#c10024}
+.fab[aria-expanded=true]{display:none}
+.chatbox{position:fixed;right:16px;bottom:16px;z-index:60;width:min(420px,calc(100vw - 32px));height:min(640px,calc(100svh - 32px));display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.chatbox[hidden]{display:none}
+.chatbox .lede{margin:0;font-size:14px}
+.chatbox .chips,.chatbox .actions{margin:0}
+.chathead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:17px}
+.chathead .x{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:22px;cursor:pointer}
+@media(max-width:600px){.chatbox{left:0;right:0;bottom:0;width:100%;height:85svh;border-radius:14px 14px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}.fab span{display:none}.fab{padding:0 15px}}
 .bub{padding:10px 12px;border-radius:10px;white-space:pre-wrap;font-size:15px;max-width:92%}
 .bub.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
 .bub.ai{align-self:flex-start;background:var(--field);border:1px solid var(--line)}
@@ -119,7 +128,6 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
       <button type="button" role="tab" id="t-fill" data-tab="fill" aria-selected="true">Fill machine</button>
       <button type="button" role="tab" id="t-left" data-tab="left" aria-selected="false">Leftovers</button>
       <button type="button" role="tab" id="t-mach" data-tab="mach" aria-selected="false">Measurements</button>
-      <button type="button" role="tab" id="t-ask" data-tab="ask" aria-selected="false">Ask</button>
     </div>
 
     <div class="pane" id="p-next" hidden>
@@ -175,24 +183,6 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
       <div class="answer" id="lans"></div>
     </div>
 
-    <div class="pane" id="p-ask" hidden>
-      <p class="lede">Ask anything about shelf heights, slots or where products go. The assistant uses this app's own calculator and your measurements.</p>
-      <div class="chat">
-        <div class="chips" id="askchips">
-          <button type="button" class="chip">Can I fit 7 shelves?</button>
-          <button type="button" class="chip">Where do 20 Coke bottles of 12 cm go?</button>
-          <button type="button" class="chip">Why does an empty shelf need 8 slots?</button>
-        </div>
-        <div class="log" id="log" aria-live="polite"></div>
-        <form class="ask" id="askform">
-          <label for="askq" style="position:absolute;left:-9999px">Your question</label>
-          <textarea id="askq" rows="2" placeholder="e.g. I have 12 Monster cans 16.8 cm, where do they fit?"></textarea>
-          <button type="submit" class="btn main" id="asksend">Send</button>
-        </form>
-        <div class="actions"><button type="button" class="btn" id="askclear">New chat</button></div>
-      </div>
-    </div>
-
     <div class="pane" id="p-mach" hidden>
       <p class="lede">Your measured values. Change any of them and every answer updates.</p>
       <div class="row" id="mfields"></div>
@@ -212,6 +202,28 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
     <p style="margin:6px 0 0">Shelf gap = tallest product (at least the pusher) + space above + slot-to-floor + hang below, divided by the slot step and rounded up.</p>
     <dl id="specs"></dl>
   </div>
+</section>
+
+<button type="button" class="fab" id="chatfab" aria-expanded="false" aria-controls="chatbox">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg>
+  <span>Ask for help</span>
+</button>
+<section class="chatbox" id="chatbox" role="dialog" aria-label="Machine assistant" hidden>
+  <div class="chathead"><strong>Machine assistant</strong><button type="button" class="x" id="chatclose" aria-label="Close chat">×</button></div>
+  <p class="lede">Ask anything about shelf heights, slots or where products go. The assistant uses this app's own calculator and your measurements.</p>
+      
+        <div class="chips" id="askchips">
+          <button type="button" class="chip">Can I fit 7 shelves?</button>
+          <button type="button" class="chip">Where do 20 Coke bottles of 12 cm go?</button>
+          <button type="button" class="chip">Why does an empty shelf need 8 slots?</button>
+        </div>
+        <div class="log" id="log" aria-live="polite"></div>
+        <form class="ask" id="askform">
+          <label for="askq" style="position:absolute;left:-9999px">Your question</label>
+          <textarea id="askq" rows="2" placeholder="e.g. I have 12 Monster cans 16.8 cm, where do they fit?"></textarea>
+          <button type="submit" class="btn main" id="asksend">Send</button>
+        </form>
+        <div class="actions"><button type="button" class="btn" id="askclear">New chat</button></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -510,7 +522,7 @@ function leftover(){
 /* ---------- events ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  for(const k of ['next','fill','left','mach','ask'])$('#p-'+k).hidden=k!==tab;
+  for(const k of ['next','fill','left','mach'])$('#p-'+k).hidden=k!==tab;
   if(R){shelvesG.visible=tab!=='next';buildPreview()}
   $('#hudmsg').textContent=tab==='next'?'Red line = clear height above your product':'Drag to turn the machine · scroll or pinch to zoom';
 });
@@ -583,6 +595,11 @@ $('#asksend').disabled=true;bubble('me',q);chat.push({role:'user',content:q});
     chat.pop();
   }finally{busy=false;$('#asksend').disabled=false;logEl.scrollTop=logEl.scrollHeight}
 }
+const fabEl=$('#chatfab'),boxEl=$('#chatbox');
+function openChat(){boxEl.hidden=false;fabEl.setAttribute('aria-expanded','true');logEl.scrollTop=logEl.scrollHeight;$('#askq').focus()}
+function closeChat(){boxEl.hidden=true;fabEl.setAttribute('aria-expanded','false');fabEl.focus()}
+fabEl.addEventListener('click',openChat);$('#chatclose').addEventListener('click',closeChat);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!boxEl.hidden)closeChat()});
 $('#askform').addEventListener('submit',e=>{e.preventDefault();const q=$('#askq').value;$('#askq').value='';ask(q)});
 $('#askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askform').requestSubmit()}});
 $('#askchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)ask(b.textContent)});
