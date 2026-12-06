@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vending Shelf Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work tool for the person servicing the machine: plain, exact, practical
+   IDEA the machine's own service door: black cabinet, slotted side rails, red side panel, aluminium label strips
+   PICTURE a live 3D cabinet at true scale whose shelves slide to the slots the plan picks
+   COLOUR white or near-black ground, machine-black stage, signal red #e4002b for moves and the answer, aluminium grey
+   TYPE Archivo wide 800 for titles and the answer + Inter for everything else
+   LAYOUT laptop: stage left, tool panel right, shelf table full width below; phone: title, stage, panel, table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#5d5d5d,#a8a8a8);--line:light-dark(#dedede,#2e2e2e);--panel:light-dark(#f4f4f4,#181818);--field:light-dark(#ffffff,#0f0f0f);--red:#e4002b;--redink:light-dark(#c10024,#ff5470);--alu:light-dark(#8c9196,#9aa0a6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(28px,3.4vw,40px);margin:0}
+h2{font-size:22px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding:20px max(3vw,16px) 14px;border-top:6px solid var(--red)}
+.top p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;border-block:1px solid var(--line)}
+.stage{position:relative;min-height:640px;background:radial-gradient(120% 90% at 50% 30%,#3a3d42 0%,#1b1c1f 55%,#0c0c0d 100%)}
+#three{position:absolute;inset:0}
+#three canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.hud .msg{background:rgba(10,10,10,.78);color:#f2f2f2;padding:8px 12px;border-radius:6px;font-size:14px;max-width:100%}
+.views{display:flex;gap:6px;pointer-events:auto}
+.views button{background:rgba(10,10,10,.78);color:#eee;border:1px solid #444;border-radius:6px;min-height:36px;padding:0 12px;font:500 14px Inter,sans-serif;cursor:pointer}
+.views button:hover{border-color:#999}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font-size:15px}
+.panel{background:var(--panel);padding:16px max(2vw,16px) 24px;border-left:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px Inter,sans-serif;padding:10px 12px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.pane[hidden]{display:none}
+.lede{color:var(--mute);margin:0 0 14px;font-size:15px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input[type=number],input[type=text],textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 10px;margin-top:4px;min-height:44px}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip,.btn{font:600 14px Inter,sans-serif;border-radius:6px;cursor:pointer;min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.chip:hover,.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.main:hover{background:#c10024}
+.answer{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.big{font-size:clamp(40px,5vw,60px);color:var(--redink);white-space:nowrap}
+.sum{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;margin:6px 0 0}
+.warn{color:var(--redink);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;background:var(--field);color:var(--mute);font:600 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ptable{width:100%;border-collapse:collapse;font-size:15px}
+.ptable th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:4px}
+.ptable td{padding:3px 4px}
+.ptable input{margin:0;min-height:40px}
+.ptable .n{width:5.2em}
+.del{width:40px;min-height:40px;border:1px solid var(--line);background:var(--field);color:var(--mute);border-radius:6px;cursor:pointer;font-size:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-height:32px}
+.res{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.res th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:6px 4px}
+.res td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+.res .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-weight:700;white-space:nowrap}
+.tag.move,.tag.add{color:var(--redink)}
+.tag.remove{color:var(--mute);text-decoration:line-through}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.below{padding:22px max(3vw,16px) 30px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
+.below .note{color:var(--mute);font-size:14px}
+.below .note dl{display:grid;grid-template-columns:auto auto;gap:2px 14px;margin:8px 0 0}
+.below .note dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.scroll{overflow-x:auto}
+.check{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);margin:4px 0 12px}
+.check input{width:20px;height:20px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding:2px}
+.bub{padding:10px 12px;border-radius:10px;white-space:pre-wrap;font-size:15px;max-width:92%}
+.bub.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.bub.ai{align-self:flex-start;background:var(--field);border:1px solid var(--line)}
+.bub.tool{align-self:flex-start;color:var(--mute);font-size:13px;padding:2px 4px}
+.ask{display:flex;gap:8px;align-items:end}
+.ask textarea{margin:0;min-height:48px;resize:vertical}
+.ask .btn{min-height:48px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{min-height:460px}.panel{border-left:0;border-top:1px solid var(--line)}.below{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{min-height:400px}.res{font-size:13px}.ptable .n{width:4.2em}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Vending shelf planner</h1>
+  <p>Pusher shelves · heights in cm · 54 slots over a 112 cm rail</p>
+</header>
+
+<main class="wrap">
+  <section class="stage" aria-label="3D view of the machine">
+    <div id="three"><div class="loading" id="loading">Loading the 3D machine…</div></div>
+    <div class="hud">
+      <div class="msg" id="hudmsg">Drag to turn the machine · scroll or pinch to zoom</div>
+      <div class="views">
+        <button type="button" data-view="front">Front</button>
+        <button type="button" data-view="angle">Angle</button>
+        <button type="button" data-view="side">Side</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="t-next" data-tab="next" aria-selected="false">Next shelf</button>
+      <button type="button" role="tab" id="t-fill" data-tab="fill" aria-selected="true">Fill machine</button>
+      <button type="button" role="tab" id="t-left" data-tab="left" aria-selected="false">Leftovers</button>
+      <button type="button" role="tab" id="t-mach" data-tab="mach" aria-selected="false">Measurements</button>
+      <button type="button" role="tab" id="t-ask" data-tab="ask" aria-selected="false">Ask</button>
+    </div>
+
+    <div class="pane" id="p-next" hidden>
+      <p class="lede">Put a product on a shelf and find the lowest slot for the shelf above it.</p>
+      <div class="row">
+        <div><label for="nslot">Shelf is in slot</label><input type="number" id="nslot" min="1" max="54" step="1" value="5"></div>
+        <div><label for="nh">Tallest product on it (cm)</label><input type="number" id="nh" min="1" step="0.1" value="12"></div>
+        <div><label for="nl">Lanes filled</label><input type="number" id="nl" min="1" max="10" step="1" value="6"></div>
+      </div>
+      <div class="chips" id="nchips"></div>
+      <div class="answer" id="nans"></div>
+    </div>
+
+    <div class="pane" id="p-fill">
+      <p class="lede">List your drinks and how many bottles of each. The app works out the lanes and puts the tallest drinks on the bottom shelves.</p>
+      <div class="seg" role="group" aria-label="Machine state">
+        <button type="button" id="m-empty" aria-pressed="true">No shelves fitted</button>
+        <button type="button" id="m-fixed" aria-pressed="false">Shelves already fitted</button>
+      </div>
+      <div id="curbox" hidden>
+        <label for="cur">Slots the shelves are in now (comma separated)</label>
+        <input type="text" id="cur" value="1, 17, 30, 40, 48">
+      </div>
+      <div class="scroll" style="margin-top:12px">
+        <table class="ptable">
+          <thead><tr><th>Product</th><th>Height cm</th><th>Bottles</th><th></th></tr></thead>
+          <tbody id="plist"></tbody>
+        </table>
+      </div>
+      <p class="sum" id="psample">Sample drinks with typical heights. Replace them with yours.</p>
+      <div class="actions">
+        <button type="button" class="btn" id="padd">Add product</button>
+        <button type="button" class="btn" id="pclear">Clear list</button>
+        <button type="button" class="btn main" id="prun">Work out shelves</button>
+      </div>
+      <details>
+        <summary>Paste a list instead</summary>
+        <label for="ppaste">One product per line: name, height cm, bottles</label>
+        <textarea id="ppaste" rows="4" placeholder="Water 1 L, 29.5, 12"></textarea>
+        <div class="actions"><button type="button" class="btn" id="ppasteadd">Add these</button></div>
+      </details>
+      <div id="fres"></div>
+    </div>
+
+    <div class="pane" id="p-left" hidden>
+      <p class="lede">Find where a leftover product fits in the machine as it is now (the layout below).</p>
+      <div class="row">
+        <div><label for="lname">Product</label><input type="text" id="lname" value="Fanta 330 ml can"></div>
+        <div><label for="lh">Height cm</label><input type="number" id="lh" min="1" step="0.1" value="12.2"></div>
+        <div><label for="ll">Bottles</label><input type="number" id="ll" min="1" step="1" value="6"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn main" id="lfind">Find a spot</button></div>
+      <div class="answer" id="lans"></div>
+    </div>
+
+    <div class="pane" id="p-ask" hidden>
+      <p class="lede">Ask anything about shelf heights, slots or where products go. The assistant uses this app's own calculator and your measurements.</p>
+      <div class="chat">
+        <div class="chips" id="askchips">
+          <button type="button" class="chip">Can I fit 7 shelves?</button>
+          <button type="button" class="chip">Where do 20 Coke bottles of 12 cm go?</button>
+          <button type="button" class="chip">Why does an empty shelf need 8 slots?</button>
+        </div>
+        <div class="log" id="log" aria-live="polite"></div>
+        <form class="ask" id="askform">
+          <label for="askq" style="position:absolute;left:-9999px">Your question</label>
+          <textarea id="askq" rows="2" placeholder="e.g. I have 12 Monster cans 16.8 cm, where do they fit?"></textarea>
+          <button type="submit" class="btn main" id="asksend">Send</button>
+        </form>
+        <div class="actions"><button type="button" class="btn" id="askclear">New chat</button></div>
+      </div>
+    </div>
+
+    <div class="pane" id="p-mach" hidden>
+      <p class="lede">Your measured values. Change any of them and every answer updates.</p>
+      <div class="row" id="mfields"></div>
+      <label class="check"><input type="checkbox" id="fromtop"> Count slots from the top of the rail</label>
+      <div class="actions"><button type="button" class="btn" id="mreset">Back to measured values</button></div>
+    </div>
+  </section>
+</main>
+
+<section class="below">
+  <div>
+    <h2 id="lhead">Machine now</h2>
+    <div class="scroll"><table class="res" id="layout"></table></div>
+  </div>
+  <div class="note">
+    <strong style="color:var(--ink)">How the slot is worked out</strong>
+    <p style="margin:6px 0 0">Shelf gap = tallest product (at least the pusher) + space above + slot-to-floor + hang below, divided by the slot step and rounded up.</p>
+    <dl id="specs"></dl>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const f1=x=>String(Math.round(x*10)/10);
+const inch=x=>(x/2.54).toFixed(1);
+
+const DEF={rail:112,slots:54,floor:2.5,hang:2.3,space:1.5,pusher:10,lanes:10,laneW:6.7,laneDepth:45,owned:6,minSlot:1,fromTop:false};
+const FIELDS=[['rail','Rail length cm'],['slots','Number of slots'],['floor','Slot to shelf floor cm'],['hang','Shelf hangs below slot cm'],['space','Space above drink cm'],['pusher','Pusher height cm'],['lanes','Lanes per shelf'],['laneW','Lane width cm'],['laneDepth','Lane depth cm (front to back)'],['owned','Shelves you have'],['minSlot','Lowest usable slot']];
+const S={...DEF,...load('vsp-s',{})};
+const PAL=['#e4002b','#1d6fd6','#f5a400','#0f9d58','#7c3aed','#0ea5b7','#f97316','#334155','#db2777','#84cc16','#2563eb','#facc15','#b45309','#14b8a6'];
+const SAMPLE=[['Water 1 L',29.5,2],['Coke 500 ml',22.5,3],['Sprite 500 ml',22.5,2],['Water 500 ml',21,3],['Iced tea 500 ml',21,2],['Sparkling water 330 ml',20,2],['Lucozade 380 ml',19,2],['Monster 500 ml can',16.8,3],['Orange juice 330 ml',15,2],['Red Bull 250 ml can',13.4,2],['Coke 330 ml can',12.2,4],['Diet Coke 330 ml can',12.2,3],['Fanta 330 ml can',12.2,3],['Pepsi Max 330 ml can',12.2,3]].map(([name,h,lanes],i)=>({name,h,lanes,color:PAL[i%PAL.length]}));
+const DEMO=[{name:'Coke',h:12,qty:20,color:'#e4002b'}];
+let products=load('vsp2-p',DEMO);
+let layout=load('vsp2-l',null);
+let mode='empty',lastPlan=null,tab='fill';
+
+const P=()=>S.rail/S.slots;
+const per=()=>Math.max(1,Math.floor((S.laneDepth-3)/S.laneW));
+const qtyOf=p=>p.qty??(p.lanes||1)*per();
+const lanesFor=q=>Math.max(1,Math.ceil(q/per()));
+const need=h=>Math.max(h,S.pusher)+S.space;
+const gap=h=>Math.ceil((need(h)+S.floor+S.hang)/P()-1e-9);
+const clr=(s,t)=>t==null?S.rail-s*P()-S.floor:(t-s)*P()-S.floor-S.hang;
+const maxTop=h=>Math.floor((S.rail-S.floor-need(h))/P()+1e-9);
+const lab=k=>S.fromTop?S.slots+1-k:k;
+const unlab=n=>S.fromTop?S.slots+1-n:n;
+const tallest=sh=>sh.items.length?Math.max(...sh.items.map(i=>i.h)):0;
+const used=sh=>sh.items.reduce((a,i)=>a+i.lanes,0);
+const colorOf=name=>{const p=products.find(x=>x.name===name);if(p&&p.color)return p.color;let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+
+/* ---------- planning ---------- */
+function groups(list){
+  const ps=list.map(p=>({...p,qty:Math.round(qtyOf(p))})).filter(p=>p.h>0&&p.qty>0).sort((a,b)=>b.h-a.h);
+  const g=[];let cur=null;
+  for(const p of ps){let q=p.qty;while(q>0){if(!cur||cur.used>=S.lanes){cur={h:p.h,items:[],used:0};g.push(cur)}const take=Math.min(lanesFor(q),S.lanes-cur.used);const tq=Math.min(q,take*per());cur.items.push({name:p.name,h:p.h,lanes:take,qty:tq,color:p.color||colorOf(p.name)});cur.used+=take;q-=tq}}
+  return g;
+}
+function fitCount(gs){
+  let G=Math.min(gs.length,S.owned);
+  const ok=G=>{let s=S.minSlot;for(let i=0;i<G-1;i++)s+=gap(gs[i].h);return s<=maxTop(gs[G-1].h)};
+  while(G>0&&!ok(G))G--;
+  return G;
+}
+function plan(list,cur){
+  const gs=groups(list);const real=gs.length;const want=Math.min(S.owned,Math.max(real,cur?new Set(cur).size:S.owned));
+  while(gs.length<want)gs.push({h:0,items:[],used:0});
+  const G=fitCount(gs);const fit=gs.slice(0,G);
+  const unfit=gs.slice(G).flatMap(g=>g.items);
+  const out=[];let removed=[];
+  if(cur){
+    cur=[...new Set(cur)].filter(n=>n>=1&&n<=S.slots).sort((a,b)=>a-b);
+    if(cur.length>=G&&G>0){
+      const c=cur.map((s,j)=>({s,c:clr(s,cur[j+1])}));
+      const byC=[...c].sort((a,b)=>b.c-a.c);
+      if(fit.every((g,i)=>byC[i].c>=need(g.h)-1e-9)){
+        fit.forEach((g,i)=>out.push({...g,slot:byC[i].s,from:byC[i].s,action:'keep'}));
+        cur.filter(s=>!out.some(o=>o.slot===s)).forEach(s=>out.push({h:0,items:[],used:0,slot:s,from:s,action:'spare'}));
+        return {shelves:out.sort((a,b)=>a.slot-b.slot),removed,unfit,mode:'fixed'};
+      }
+    }
+    const tail=i=>{let t=0;for(let j=i;j<G-1;j++)t+=gap(fit[j].h);return t};
+    for(let i=0;i<G;i++){
+      const lo=i?out[i-1].slot+gap(fit[i-1].h):S.minSlot;
+      const hi=maxTop(fit[G-1].h)-tail(i);
+      const c=cur[i];let slot,action;
+      if(c!=null&&c>=lo&&c<=hi){slot=c;action='keep'}else{slot=c!=null&&c>hi?hi:lo;action=c==null?'add':'move'}
+      out.push({...fit[i],slot,from:c??null,action});
+    }
+    removed=cur.slice(G);
+    return {shelves:out,removed,unfit,mode:'fixed'};
+  }
+  let s=S.minSlot;
+  fit.forEach((g,i)=>{if(i)s+=gap(fit[i-1].h);out.push({...g,slot:s,from:null,action:'add'})});
+  if(out.length>1){const spare=maxTop(out[out.length-1].h)-out[out.length-1].slot;out.forEach((o,i)=>o.slot+=Math.floor(spare*i/(out.length-1)))}
+  return {shelves:out,removed,unfit,mode:'empty'};
+}
+function findSpot(h,lanes){
+  const L=layout.shelves;const n=need(h);let best=null;
+  L.forEach((sh,i)=>{const free=S.lanes-used(sh);const c=clr(sh.slot,L[i+1]?.slot);if(free>=lanes&&c>=n-1e-9&&(!best||c-n<best.spare))best={i,spare:c-n,c,free}});
+  if(best)return {type:'fits',...best};
+  let alt=null;
+  L.forEach((sh,i)=>{
+    const free=S.lanes-used(sh);if(free<lanes||!L[i+1])return;
+    const c=clr(sh.slot,L[i+1].slot);const k=Math.ceil((n-c)/P()-1e-9);const above=L[i+1];const ns=above.slot+k;
+    const aboveNeed=need(Math.max(tallest(above),1));
+    if(ns<=S.slots&&clr(ns,L[i+2]?.slot)>=aboveNeed-1e-9&&(!alt||k<alt.k))alt={type:'move',i,k,from:above.slot,to:ns};
+  });
+  return alt||{type:'none'};
+}
+
+/* ---------- 3D ---------- */
+const host=$('#three');let R=null,scene,cam,ctl,cab,shelvesG,prevG,clock;
+const Y0=14,D=58;
+const IW=()=>S.lanes*S.laneW+6;
+const sy=k=>Y0+k*P();
+const mats={};
+const mat=(c,o={})=>{const key=c+JSON.stringify(o);return mats[key]||(mats[key]=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.6,metalness:o.m??.1,transparent:!!o.op,opacity:o.op??1,emissive:o.e||'#000',depthWrite:o.op?false:true}))};
+const box=(w,h,d,m,x,y,z)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y,z);return g};
+function sprite(text,{color='#ffffff',bg=null,size=40,scale=.075}={}){
+  const c=document.createElement('canvas');const x=c.getContext('2d');const font=`700 ${size}px Inter, sans-serif`;x.font=font;
+  const w=Math.ceil(x.measureText(text).width)+24;c.width=w;c.height=size+18;x.font=font;
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,w,c.height)}
+  x.fillStyle=color;x.textBaseline='middle';x.fillText(text,12,c.height/2+1);
+  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(w*scale,c.height*scale,1);s.renderOrder=10;return s;
+}
+function clear(g){while(g.children.length){const o=g.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.isSprite){n.material.map.dispose();n.material.dispose()}})}}
+function initThree(){
+  if(!window.THREE){$('#loading').textContent='The 3D view could not load. The planner below still works.';return}
+  $('#loading').remove();
+  R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(R.domElement);
+  scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(34,1,1,3000);
+  scene.add(new THREE.HemisphereLight('#ffffff','#2a2a2a',.75));
+  const d1=new THREE.DirectionalLight('#ffffff',.85);d1.position.set(80,220,180);scene.add(d1);
+  const d2=new THREE.DirectionalLight('#dfe8ff',.35);d2.position.set(-150,80,-60);scene.add(d2);
+  cab=new THREE.Group();shelvesG=new THREE.Group();prevG=new THREE.Group();scene.add(cab,shelvesG,prevG);
+  ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=60;ctl.maxDistance=520;ctl.maxPolarAngle=Math.PI*.6;
+  view('angle');
+  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(host);
+  clock=new THREE.Clock();buildCab();buildShelves();buildPreview();
+  R.setAnimationLoop(tick);
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(){
+  const dt=Math.min(clock.getDelta(),.05);
+  shelvesG.children.forEach(g=>{const t=g.userData.ty;g.position.y+=reduce?t-g.position.y:(t-g.position.y)*Math.min(1,dt*3.5)});
+  ctl.update();R.render(scene,cam);
+}
+function view(v){
+  if(!cam)return;const cy=Y0+S.rail*.55;
+  const p={front:[0,cy,250],angle:[120,cy+40,215],side:[255,cy+20,30]}[v];
+  cam.position.set(...p);ctl.target.set(0,cy-6,0);ctl.update();
+}
+function buildCab(){
+  if(!R)return;clear(cab);
+  const W=IW(),H=Y0+S.rail+16,black=mat('#161718',{r:.8}),dark=mat('#0d0d0e',{r:.9}),alu=mat('#b9bec4',{r:.35,m:.7}),red=mat('#d0142c',{r:.45,m:.15});
+  cab.add(box(W,H,1,dark,0,H/2,-D/2));
+  cab.add(box(1.2,H,D,black,-W/2-.6,H/2,0),box(1.2,H,D,black,W/2+.6,H/2,0));
+  cab.add(box(3,H+4,D+8,red,-W/2-3,H/2,0));
+  cab.add(box(W+12,3,D+8,black,0,H+1.5,0),box(W+12,Y0,D+8,black,0,Y0/2,0));
+  cab.add(box(W-4,6,10,mat('#222',{r:.7}),0,Y0+3,D/2-6));
+  [[-W/2-1.5,H/2,D/2+3,2,H,2],[W/2+1.5,H/2,D/2+3,2,H,2],[0,H+.5,D/2+3,W+5,2,2],[0,Y0-.5,D/2+3,W+5,2,2]].forEach(([x,y,z,w,h,d])=>cab.add(box(w,h,d,alu,x,y,z)));
+  cab.add(box(2.4,S.rail+8,3,alu,W/2-3,Y0+S.rail/2,D/2-1.5));
+  const railM=mat('#232427',{r:.75}),holeM=new THREE.MeshBasicMaterial({color:'#000'});
+  const holes=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,1.1,1.7),holeM,S.slots*4);const o=new THREE.Object3D();let n=0;
+  for(const sx of [-1,1])for(const z of [D/2-6,-D/2+6]){
+    const x=sx*(W/2-.4);cab.add(box(.6,S.rail,5,railM,x,Y0+S.rail/2,z));
+    for(let k=1;k<=S.slots;k++){o.position.set(x-sx*.2,sy(k)-.55,z);o.updateMatrix();holes.setMatrixAt(n++,o.matrix)}
+  }
+  cab.add(holes);
+  for(let k=1;k<=S.slots;k++){const L=lab(k);if(L===1||L%5===0||L===S.slots){const s=sprite(String(L),{color:'#d9d9d9',size:30,scale:.06});s.position.set(-W/2-9,sy(k)-.55,D/2+4);cab.add(s)}}
+  const t=sprite('slot',{color:'#9a9a9a',size:26,scale:.06});t.position.set(-W/2-9,Y0+S.rail+5,D/2+4);cab.add(t);
+}
+const geo={};
+const G=(k,f)=>geo[k]||(geo[k]=f());
+function shelfMesh(sh,hl){
+  const g=new THREE.Group();const TW=S.lanes*S.laneW,TD=D-12,front=TD/2,dia=S.laneW-.35,r=dia/2;
+  const trayM=mat('#1c1d1f',{r:.7}),alu=mat(hl?'#ff2b4f':'#c4c9ce',{r:.35,m:.6,e:hl?'#5a0010':'#000'});
+  g.add(box(TW+1,1,TD,trayM,0,S.floor-.5,0));
+  for(const sx of [-1,1]){g.add(box(1,S.floor+S.hang,TD,trayM,sx*(TW/2+.9),(S.floor-S.hang)/2,0));const roller=new THREE.Mesh(G('roll',()=>new THREE.CylinderGeometry(1.4,1.4,.8,18)),mat('#0a0a0a',{r:.4}));roller.rotation.z=Math.PI/2;roller.position.set(sx*(TW/2+1.6),-S.hang+1.5,front-3);g.add(roller)}
+  g.add(box(TW+3,3,1.2,alu,0,S.floor-1.8,front+1));
+  for(let l=0;l<=S.lanes;l++)g.add(box(.15,3,TD-2,mat('#2b2c2f'),-TW/2+l*S.laneW,S.floor+1.5,0));
+  const cap=per();
+  let lane=0;
+  const pushM=mat('#5f6368',{r:.5,m:.3});
+  for(const it of sh.items){
+    const col=it.color||colorOf(it.name);let left=it.qty??it.lanes*cap;
+    for(let k=0;k<it.lanes;k++,lane++){const cnt=Math.max(0,Math.min(cap,left));left-=cnt;
+      const x=-TW/2+(lane+.5)*S.laneW;
+      for(let j=0;j<cnt;j++){
+        const z=front-r-.6-j*dia;const h=it.h;
+        if(h>14){
+          const body=new THREE.Mesh(G('b'+h+r,()=>new THREE.CylinderGeometry(r,r,h*.72,18)),mat('#cfe4f2',{r:.15,op:.55}));body.position.set(x,S.floor+h*.36,z);g.add(body);
+          const lab_=new THREE.Mesh(G('l'+h+r,()=>new THREE.CylinderGeometry(r*1.02,r*1.02,h*.26,18)),mat(col,{r:.5}));lab_.position.set(x,S.floor+h*.34,z);g.add(lab_);
+          const sh_=new THREE.Mesh(G('s'+h+r,()=>new THREE.CylinderGeometry(r*.38,r,h*.14,18)),mat('#cfe4f2',{r:.15,op:.55}));sh_.position.set(x,S.floor+h*.79,z);g.add(sh_);
+          const cap=new THREE.Mesh(G('c'+h+r,()=>new THREE.CylinderGeometry(r*.38,r*.38,h*.14,14)),mat(col,{r:.4}));cap.position.set(x,S.floor+h*.93,z);g.add(cap);
+        }else{
+          const can=new THREE.Mesh(G('k'+h+r,()=>new THREE.CylinderGeometry(r,r,h,20)),mat(col,{r:.3,m:.5}));can.position.set(x,S.floor+h/2,z);g.add(can);
+          const top=new THREE.Mesh(G('t'+r,()=>new THREE.CylinderGeometry(r*.9,r*.9,.3,20)),mat('#d5d8dc',{r:.3,m:.8}));top.position.set(x,S.floor+h+.15,z);g.add(top);
+        }
+      }
+      g.add(box(S.laneW-.8,S.pusher,.6,pushM,x,S.floor+S.pusher/2,front-cnt*dia-1.4));
+    }
+  }
+  for(;lane<S.lanes;lane++)g.add(box(S.laneW-.8,S.pusher,.6,pushM,-TW/2+(lane+.5)*S.laneW,S.floor+S.pusher/2,front-2));
+  const tag=sprite(`slot ${lab(sh.slot)}`,{color:'#fff',bg:hl?'#e4002b':'#2a2b2e',size:30,scale:.06});tag.position.set(TW/2+8,S.floor,front+2);g.add(tag);
+  return g;
+}
+function buildShelves(fromMap){
+  if(!R)return;const old={};shelvesG.children.forEach(g=>old[g.userData.slot]=g.position.y);clear(shelvesG);
+  if(!layout)return;
+  layout.shelves.forEach(sh=>{const g=shelfMesh(sh,sh.hl);const ty=sy(sh.slot);const from=fromMap&&fromMap[sh.slot]!=null?sy(fromMap[sh.slot]):(old[sh.slot]??ty);g.position.y=from;g.userData={ty,slot:sh.slot};shelvesG.add(g)});
+  shelvesG.visible=tab!=='next';
+}
+function buildPreview(){
+  if(!R)return;clear(prevG);prevG.visible=tab==='next';if(tab!=='next')return;
+  const n=nextCalc();if(!n)return;
+  const ghost={slot:n.k,items:[{name:'Your product',h:n.h,lanes:n.ln,color:'#e4002b'}]};
+  const a=shelfMesh(ghost,false);a.position.y=sy(n.k);prevG.add(a);
+  const TW=S.lanes*S.laneW;
+  if(n.next<=S.slots){
+    const b=new THREE.Group();b.add(box(TW+1,1,D-12,mat('#e4002b',{op:.45}),0,S.floor-.5,0));b.add(box(1,S.floor+S.hang,D-12,mat('#e4002b',{op:.45}),-(TW/2+.9),(S.floor-S.hang)/2,0),box(1,S.floor+S.hang,D-12,mat('#e4002b',{op:.45}),TW/2+.9,(S.floor-S.hang)/2,0));
+    b.position.y=sy(n.next);prevG.add(b);
+    const t=sprite(`next shelf · slot ${lab(n.next)}`,{color:'#fff',bg:'#e4002b',size:30,scale:.065});t.position.set(TW/2+12,sy(n.next)+S.floor,(D-12)/2+2);prevG.add(t);
+  }
+  const y1=sy(n.k)+S.floor,y2=Math.min(sy(n.next)-S.hang,Y0+S.rail);const x=-TW/2-4,z=(D-12)/2+2;
+  prevG.add(box(.5,y2-y1,.5,mat('#ff2b4f',{e:'#55000f'}),x,(y1+y2)/2,z),box(3,.4,.4,mat('#ff2b4f'),x,y1,z),box(3,.4,.4,mat('#ff2b4f'),x,y2,z));
+  const d=sprite(`${f1(y2-y1)} cm clear`,{color:'#fff',bg:'rgba(0,0,0,.7)',size:28,scale:.06});d.position.set(x-8,(y1+y2)/2,z);prevG.add(d);
+}
+
+/* ---------- UI ---------- */
+function nextCalc(){
+  const N=Math.round(+$('#nslot').value),h=+$('#nh').value;if(!(N>=1&&N<=S.slots&&h>0))return null;
+  const ln=Math.min(S.lanes,Math.max(1,Math.round(+$('#nl').value||S.lanes)));const k=unlab(N),g=gap(h);return {N,k,h,g,ln,next:k+g};
+}
+function renderNext(){
+  const n=nextCalc(),el=$('#nans');
+  if(!n){el.innerHTML=`<p class="warn">Enter a slot from 1 to ${S.slots} and a height above 0.</p>`;buildPreview();return}
+  const tot=need(n.h)+S.floor+S.hang,ok=n.next<=S.slots,clear=n.g*P()-S.floor-S.hang,top=clr(n.k);
+  const used=Math.max(n.h,S.pusher);
+  el.innerHTML=ok?`<div class="sum">Next shelf up goes in</div><div class="big">Slot ${lab(n.next)}</div>
+  <p class="sum">${f1(used)} ${n.h<S.pusher?'(pusher)':'product'} + ${S.space} space + ${S.floor} floor + ${S.hang} hang = ${f1(tot)} cm<br>${f1(tot)} ÷ ${P().toFixed(3)} cm per slot = ${(tot/P()).toFixed(2)} → <b>${n.g} slots</b> above slot ${n.N}</p>
+  <p style="margin:10px 0 0">That leaves <b>${f1(clear)} cm</b> (${inch(clear)}″) clear above the shelf floor.${n.h<S.pusher?` The pusher is taller than the product, so it sets the gap.`:''}</p>`
+  :`<div class="sum">No room for a shelf above</div><div class="big">Top shelf</div><p class="sum">It would need slot ${n.next>S.slots?'past '+lab(S.slots):''}. With nothing above, there is ${f1(top)} cm to the top of the rail${top>=need(n.h)?', which is enough for this product.':`, but it needs ${f1(need(n.h))} cm. <span class="warn">Move this shelf down.</span>`}</p>`;
+  buildPreview();
+}
+const CHIPS=[['Coke',12],['Can 330 ml',12.2],['Energy can 500 ml',16.8],['Bottle 500 ml',21],['Bottle 1 L',30],['Bottle 1.5 L',33]];
+$('#nchips').innerHTML=CHIPS.map(([n,h])=>`<button type="button" class="chip" data-h="${h}">${n} · ${h}</button>`).join('');
+
+function psum(){
+  const lanes=products.reduce((a,p)=>a+lanesFor(qtyOf(p)),0);
+  $('#psample').textContent=`${products.length} product${products.length===1?'':'s'} · ${lanes} lanes at ${per()} bottles a lane · you have ${S.owned} shelves of ${S.lanes} lanes.`;
+}
+function renderProducts(){
+  $('#plist').innerHTML=products.map((p,i)=>`<tr data-i="${i}"><td><input type="text" class="pn" aria-label="Product name" value="${esc(p.name)}"></td><td><input type="number" class="ph n" aria-label="Height cm" min="1" step="0.1" value="${esc(p.h)}"></td><td><input type="number" class="pl n" aria-label="Bottles" min="1" step="1" value="${esc(Math.round(qtyOf(p)))}"></td><td><button type="button" class="del" aria-label="Remove ${esc(p.name)}">×</button></td></tr>`).join('');
+  psum();
+}
+const actText=s=>s.action==='keep'?`<span class="tag">Keep at ${lab(s.slot)}</span>`:s.action==='move'?`<span class="tag move">Move ${lab(s.from)} → ${lab(s.slot)}</span>`:s.action==='spare'?`<span class="tag">Keep at ${lab(s.slot)} (empty)</span>`:`<span class="tag add">Fit at ${lab(s.slot)}</span>`;
+const itemsText=items=>items.map(i=>`<span style="white-space:nowrap"><span class="dot" style="background:${esc(i.color||colorOf(i.name))}"></span>${esc(i.name)} ${i.qty??''} in ${i.lanes} lane${i.lanes>1?'s':''}</span>`).join(', ');
+function renderPlan(p){
+  const sh=[...p.shelves].sort((a,b)=>b.slot-a.slot);
+  const moves=p.shelves.filter(s=>s.action==='move').length,adds=p.shelves.filter(s=>s.action==='add').length;
+  let head;
+  if(p.mode==='fixed')head=moves||adds||p.removed.length?`<b>${moves} to move</b>${adds?`, ${adds} to add`:''}${p.removed.length?`, ${p.removed.length} to take out`:''}.`:'<b>No changes needed.</b> Everything fits the shelves where they are.';
+  else head=`<b>${p.shelves.length} shelves</b>, bottom one at slot ${lab(S.minSlot)}.`;
+  const top=p.shelves[p.shelves.length-1];const spare=top?maxTop(tallest(top))-top.slot:0;
+  const rows=sh.map(s=>{const idx=p.shelves.indexOf(s);const above=p.shelves[idx+1];const c=clr(s.slot,above?.slot);return `<tr><td>${idx+1}</td><td>${actText(s)}</td><td class="num">${f1(c)}</td><td>${s.items.length?itemsText(s.items):'—'}</td></tr>`}).join('');
+  $('#fres').innerHTML=`<div class="answer"><p style="margin:0">${head}${top&&p.mode==='empty'?` ${spare} spare slot${spare===1?'':'s'} at the top.`:''}</p>
+  ${p.removed.length?`<p class="sum">Take out the shelf${p.removed.length>1?'s':''} at slot ${p.removed.map(lab).join(', ')}.</p>`:''}
+  ${p.mode==='empty'&&p.shelves.length<S.owned?`<p class="warn">Only ${p.shelves.length} of your ${S.owned} shelves fit. Even an empty shelf needs ${gap(0)} slots (${f1(gap(0)*P())} cm) because the pusher is ${S.pusher} cm tall.</p>`:''}
+  ${fitsLine(p)}
+  ${p.unfit.length?`<p class="warn">Doesn't fit: ${p.unfit.map(i=>esc(i.name)+' ×'+i.lanes).join(', ')}. Cut lanes or use fewer tall products.</p>`:''}
+  <div class="scroll"><table class="res"><thead><tr><th>Shelf</th><th>Slot</th><th class="num">Clear cm</th><th>Products</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="actions"><button type="button" class="btn main" id="papply">Set up machine like this</button></div></div>`;
+}
+function fitsLine(p){
+  const names=[...new Map(products.filter(x=>x.h>0).map(x=>[x.name,x])).values()];
+  return names.map(x=>{const ok=p.shelves.map((s,i)=>({i,c:clr(s.slot,p.shelves[i+1]?.slot)})).filter(o=>o.c>=need(x.h)-1e-9).map(o=>o.i+1);
+    return `<p style="margin:6px 0 0"><span class="dot" style="background:${esc(x.color||colorOf(x.name))}"></span><b>${esc(x.name)}</b> (${f1(x.h)} cm) fits on ${ok.length?'shelf '+ok.join(', '):'<span class="warn">no shelf</span>'}.</p>`}).join('');
+}
+function applyPlan(p){
+  const from={};
+  layout={shelves:p.shelves.map(s=>{const hl=s.action==='move'||s.action==='add';if(s.from!=null)from[s.slot]=s.from;else from[s.slot]=Math.min(s.slot+8,S.slots);return {slot:s.slot,items:s.items.map(i=>({...i})),hl}}).sort((a,b)=>a.slot-b.slot)};
+  save('vsp2-l',layout);renderLayout();buildShelves(from);
+  $('#hudmsg').textContent='Red label = shelf that moves or is added';
+}
+function renderLayout(){
+  const t=$('#layout');
+  if(!layout||!layout.shelves.length){t.innerHTML='<tbody><tr><td>No shelves set up yet. Use Fill machine and press “Set up machine like this”.</td></tr></tbody>';return}
+  const L=layout.shelves;
+  t.innerHTML=`<thead><tr><th>Shelf</th><th class="num">Slot</th><th class="num">Clear cm</th><th class="num">Fits up to</th><th class="num">Lanes</th><th>Products</th></tr></thead><tbody>${[...L].map((s,i)=>({s,i})).reverse().map(({s,i})=>{const c=clr(s.slot,L[i+1]?.slot);return `<tr><td>${i+1}${i===0?' (bottom)':i===L.length-1?' (top)':''}</td><td class="num">${lab(s.slot)}</td><td class="num">${f1(c)}</td><td class="num">${f1(c-S.space)} cm</td><td class="num">${used(s)}/${S.lanes}</td><td>${s.items.length?itemsText(s.items):'empty'}</td></tr>`}).join('')}</tbody>`;
+}
+function renderSpecs(){
+  $('#specs').innerHTML=[['Slot step',P().toFixed(3)+' cm'],['Slot to floor',S.floor+' cm'],['Hang below',S.hang+' cm'],['Space above',S.space+' cm'],['Pusher',S.pusher+' cm'],['Lanes',`${S.lanes} × ${S.laneW} cm`],['Slot 1 is at the',S.fromTop?'top':'bottom']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('#mfields').innerHTML=FIELDS.map(([k,l])=>`<div><label for="f-${k}">${l}</label><input type="number" id="f-${k}" data-k="${k}" step="${['slots','lanes','owned','minSlot'].includes(k)?1:0.1}" min="0" value="${S[k]}"></div>`).join('');
+  $('#fromtop').checked=S.fromTop;$('#nslot').max=S.slots;
+}
+function leftover(){
+  const name=$('#lname').value.trim()||'Product',h=+$('#lh').value,q=Math.max(1,Math.round(+$('#ll').value)),ln=lanesFor(q),el=$('#lans');
+  if(!layout||!layout.shelves.length){el.innerHTML='<p class="warn">Set up the machine first in Fill machine.</p>';return}
+  if(!(h>0)){el.innerHTML='<p class="warn">Enter the product height.</p>';return}
+  const r=findSpot(h,ln),L=layout.shelves;
+  if(r.type==='fits'){const sh=L[r.i];const start=used(sh)+1;
+    el.innerHTML=`<div class="sum">Put ${esc(name)} on</div><div class="big">Shelf ${r.i+1} · slot ${lab(sh.slot)}</div><p>Lane${ln>1?'s':''} ${start}${ln>1?'–'+(start+ln-1):''} from the left. ${f1(r.c)} cm clear, it needs ${f1(need(h))} cm.</p><div class="actions"><button type="button" class="btn main" id="lplace" data-i="${r.i}">Place it</button></div>`;}
+  else if(r.type==='move'){el.innerHTML=`<div class="sum">No shelf has room as it is. Best option:</div><div class="big">Raise slot ${lab(r.from)} → ${lab(r.to)}</div><p>Move shelf ${r.i+2} up ${r.k} slot${r.k>1?'s':''}, then put ${esc(name)} on shelf ${r.i+1} (slot ${lab(L[r.i].slot)}). The raised shelf still has room for its own drinks.</p><div class="actions"><button type="button" class="btn main" id="lplace" data-i="${r.i}" data-move="${r.i+1}" data-to="${r.to}">Move shelf and place</button></div>`;}
+  else el.innerHTML=`<p class="warn">No spot for a ${f1(h)} cm product in ${ln} lane${ln>1?'s':''}.</p><p class="sum">Every shelf is either full or too short, and no single shelf can be raised. Try fewer lanes, or re-plan in Fill machine.</p>`;
+}
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  for(const k of ['next','fill','left','mach','ask'])$('#p-'+k).hidden=k!==tab;
+  if(R){shelvesG.visible=tab!=='next';buildPreview()}
+  $('#hudmsg').textContent=tab==='next'?'Red line = clear height above your product':'Drag to turn the machine · scroll or pinch to zoom';
+});
+document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)view(b.dataset.view)});
+$('#nslot').addEventListener('input',renderNext);$('#nl').addEventListener('input',renderNext);$('#nh').addEventListener('input',renderNext);
+$('#nchips').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){$('#nh').value=b.dataset.h;renderNext()}});
+const setMode=m=>{mode=m;$('#m-empty').setAttribute('aria-pressed',m==='empty');$('#m-fixed').setAttribute('aria-pressed',m==='fixed');$('#curbox').hidden=m!=='fixed'};
+$('#m-empty').addEventListener('click',()=>setMode('empty'));$('#m-fixed').addEventListener('click',()=>setMode('fixed'));
+$('#plist').addEventListener('input',e=>{const tr=e.target.closest('tr');const p=products[+tr.dataset.i];if(e.target.classList.contains('pn'))p.name=e.target.value;if(e.target.classList.contains('ph'))p.h=+e.target.value;if(e.target.classList.contains('pl'))p.qty=+e.target.value;save('vsp2-p',products);psum()});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;products.splice(+b.closest('tr').dataset.i,1);save('vsp2-p',products);renderProducts()});
+$('#padd').addEventListener('click',()=>{products.push({name:'New drink',h:20,qty:per(),color:PAL[products.length%PAL.length]});save('vsp2-p',products);renderProducts();const ins=document.querySelectorAll('#plist .pn');ins[ins.length-1].select()});
+$('#pclear').addEventListener('click',()=>{products=[];save('vsp2-p',products);renderProducts()});
+$('#ppasteadd').addEventListener('click',()=>{$('#ppaste').value.split('\n').forEach(line=>{const [n,h,l]=line.split(/[,\t;]/).map(s=>s.trim());if(n&&+h>0)products.push({name:n,h:+h,qty:Math.max(1,Math.round(+l||per())),color:PAL[products.length%PAL.length]})});$('#ppaste').value='';save('vsp2-p',products);renderProducts()});
+$('#prun').addEventListener('click',()=>{let cur=null;if(mode==='fixed'){cur=$('#cur').value.split(/[^0-9]+/).filter(Boolean).map(n=>unlab(+n));if(!cur.length){$('#fres').innerHTML='<p class="warn">Enter the slots your shelves are in now.</p>';return}}
+  lastPlan=plan(products,cur);renderPlan(lastPlan);
+  if(cur&&R){layout={shelves:cur.sort((a,b)=>a-b).map(s=>{const m=lastPlan.shelves.find(x=>x.from===s);return {slot:s,items:m?m.items.map(i=>({...i})):[],hl:false}})};buildShelves();renderLayout();$('#hudmsg').textContent='Showing the shelves as they are now. Press “Set up machine like this” to see the moves.'}
+});
+$('#fres').addEventListener('click',e=>{if(e.target.id==='papply'&&lastPlan)applyPlan(lastPlan)});
+$('#lfind').addEventListener('click',leftover);
+$('#lans').addEventListener('click',e=>{const b=e.target.closest('#lplace');if(!b)return;const L=layout.shelves;const from={};L.forEach(s=>{s.hl=false;from[s.slot]=s.slot});
+  if(b.dataset.move!=null){const m=L[+b.dataset.move];from[+b.dataset.to]=m.slot;m.slot=+b.dataset.to;m.hl=true}
+  const sh=L[+b.dataset.i];const name=$('#lname').value.trim()||'Product';const q=Math.max(1,Math.round(+$('#ll').value));sh.items.push({name,h:+$('#lh').value,lanes:lanesFor(q),qty:q,color:colorOf(name)});sh.hl=true;
+  save('vsp2-l',layout);renderLayout();buildShelves(from);$('#lans').innerHTML=`<p><b>Placed.</b> ${esc(name)} is on shelf ${+b.dataset.i+1}, shown in red.</p>`;});
+$('#mfields').addEventListener('change',e=>{const k=e.target.dataset.k;const v=+e.target.value;if(!k||!(v>0))return;S[k]=['slots','lanes','owned','minSlot'].includes(k)?Math.round(v):v;save('vsp-s',S);refresh()});
+$('#fromtop').addEventListener('change',e=>{S.fromTop=e.target.checked;save('vsp-s',S);refresh()});
+$('#mreset').addEventListener('click',()=>{Object.assign(S,DEF);save('vsp-s',S);refresh()});
+/* ---------- assistant ---------- */
+let sample=null,chat=[],busy=false,abort=null;
+const logEl=$('#log');
+function bubble(cls,text){const d=document.createElement('div');d.className='bub '+cls;d.textContent=text;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;return d}
+const shelfInfo=L=>L.map((s,i)=>({shelf:i+1,slot:lab(s.slot),clear_cm:+f1(clr(s.slot,L[i+1]?.slot)),lanes_used:used(s),lanes_free:S.lanes-used(s),products:s.items.map(it=>({name:it.name,height_cm:it.h,bottles:it.qty??null,lanes:it.lanes}))}));
+const maxShelves=h=>{let n=0,s=S.minSlot;while(s<=maxTop(h)&&n<S.owned+10){n++;s+=gap(h)}return n};
+const TOOLS=[
+ {name:'get_machine',description:'Current measurements, derived numbers and the shelves set up in the machine now (bottom shelf first).',inputSchema:{type:'object',properties:{}},
+  execute:()=>({measurements:{...S},slot_step_cm:+P().toFixed(3),bottles_per_lane:per(),slot_numbering:S.fromTop?'slot 1 at top':'slot 1 at bottom',highest_slot_for_an_empty_shelf:lab(maxTop(0)),slots_needed_by_empty_shelf:gap(0),max_shelves_if_all_empty:maxShelves(0),shelves_now:layout?shelfInfo(layout.shelves):[]})},
+ {name:'next_shelf',description:'Given the slot a shelf is in and the tallest product on it, returns the lowest slot for the shelf above and the working.',inputSchema:{type:'object',properties:{slot:{type:'number'},height_cm:{type:'number'}},required:['slot','height_cm']},
+  execute:({slot,height_cm})=>{const k=unlab(Math.round(slot)),g=gap(height_cm),n=k+g;return {needed_cm:+f1(need(height_cm)+S.floor+S.hang),set_by:height_cm<S.pusher?'pusher':'product',slots_gap:g,next_slot:n<=S.slots?lab(n):null,clear_above_floor_cm:+f1(g*P()-S.floor-S.hang),fits_under_rail_top:n<=maxTop(height_cm)}}},
+ {name:'max_shelves',description:'How many shelves fit in the machine if every shelf holds a product of this height (use 0 for empty shelves).',inputSchema:{type:'object',properties:{height_cm:{type:'number'}},required:['height_cm']},
+  execute:({height_cm})=>({height_cm,slots_per_shelf:gap(height_cm),max_shelves:maxShelves(height_cm),shelves_owned:S.owned,highest_usable_slot:lab(maxTop(height_cm))})},
+ {name:'plan_layout',description:'Work out where shelves go and which shelf each product goes on. products: name, height_cm, bottles. current_slots: slots of shelves already fitted (omit for an empty machine). show:true also sets up the 3D machine like this.',inputSchema:{type:'object',properties:{products:{type:'array',items:{type:'object',properties:{name:{type:'string'},height_cm:{type:'number'},bottles:{type:'number'}},required:['name','height_cm','bottles']}},current_slots:{type:'array',items:{type:'number'}},show:{type:'boolean'}},required:['products']},
+  execute:({products:ps,current_slots,show})=>{const list=ps.map(p=>({name:String(p.name),h:+p.height_cm,qty:Math.round(+p.bottles),color:colorOf(String(p.name))}));const cur=current_slots&&current_slots.length?current_slots.map(n=>unlab(Math.round(n))):null;const pl=plan(list,cur);
+   if(show){products=list;save('vsp2-p',products);renderProducts();mode=cur?'fixed':'empty';lastPlan=pl;renderPlan(pl);applyPlan(pl)}
+   return {shelves:pl.shelves.map((s,i)=>({shelf:i+1,action:s.action,from_slot:s.from!=null?lab(s.from):null,slot:lab(s.slot),clear_cm:+f1(clr(s.slot,pl.shelves[i+1]?.slot)),products:s.items.map(it=>`${it.name} ${it.qty} bottles in ${it.lanes} lanes`)})),shelves_taken_out:pl.removed.map(lab),does_not_fit:pl.unfit.map(i=>`${i.name} ${i.qty}`),shown_in_3d:!!show}}},
+ {name:'find_spot',description:'Find which shelf and lanes a leftover product fits in the machine as it is set up now.',inputSchema:{type:'object',properties:{name:{type:'string'},height_cm:{type:'number'},bottles:{type:'number'}},required:['name','height_cm','bottles']},
+  execute:({height_cm,bottles})=>{if(!layout||!layout.shelves.length)return {error:'machine not set up'};const ln=lanesFor(Math.round(bottles)),r=findSpot(+height_cm,ln),L=layout.shelves;
+   if(r.type==='fits')return {fits:true,shelf:r.i+1,slot:lab(L[r.i].slot),first_lane_from_left:used(L[r.i])+1,lanes:ln,clear_cm:+f1(r.c),needs_cm:+f1(need(height_cm))};
+   if(r.type==='move')return {fits:false,option:`raise shelf ${r.i+2} from slot ${lab(r.from)} to ${lab(r.to)}, then use shelf ${r.i+1}`};return {fits:false,option:null}}},
+ {name:'set_measurement',description:'Change one measurement when the user gives a new value. keys: '+FIELDS.map(f=>f[0]+' ('+f[1]+')').join(', '),inputSchema:{type:'object',properties:{key:{type:'string'},value:{type:'number'}},required:['key','value']},
+  execute:({key,value})=>{if(!(key in DEF)||key==='fromTop'||!(value>0))return {error:'unknown key or bad value'};S[key]=['slots','lanes','owned','minSlot'].includes(key)?Math.round(value):value;save('vsp-s',S);refresh();return {ok:true,[key]:S[key]}}}
+];
+const BRIEF=`You are the assistant inside a vending machine shelf planner. Anyone may use it: a technician, a store owner or someone new to vending machines. Help them do whatever they want with their machine: plan a layout from a product list, find a slot, fit leftovers, change measurements, compare options, or just understand how it works. When they describe what they want, do it with the tools (set up the 3D machine with plan_layout show:true when they want to see it) instead of telling them which tab to use. Ask one short question only when a needed number is missing, and suggest a typical value. The app models pusher (drink) shelves; for spiral snack shelves, give general guidance and say they are not in the calculator yet.
+How heights work: shelves hook into slots on side rails. Gap to the next shelf in slots = ceil((max(product height, pusher height) + space above + slot-to-floor + hang below) / slot step). The top shelf's products must fit under the top of the rail.
+Always use the tools for numbers; never guess a slot. Call get_machine first when you need the measurements or the current layout. Slot numbers you give and receive are the user's numbering. Heights are in cm; also give inches when helpful.
+Reply in plain short sentences, no markdown headings or tables, at most about 120 words unless asked for more. Show the key sum when explaining a slot. If something does not fit, say by how much and what would change it. If the question needs a measurement the app does not have, say which one and how to measure it. Use the user's language.`;
+async function ask(q){
+  if(busy||!q.trim())return;
+  busy=true;$('#asksend').disabled=true;
+  if(!sample){const w=bubble('tool','· connecting…');await getSample();w.remove()}
+  if(!sample){busy=false;$('#asksend').disabled=false;bubble('ai','I could not connect to the assistant from here. Open the app website or the claude.ai link and try again.');return}
+$('#asksend').disabled=true;bubble('me',q);chat.push({role:'user',content:q});
+  const out=bubble('ai','Thinking…');abort=new AbortController();
+  const msgs=chat.map((m,i)=>i===0?{role:'user',content:BRIEF+'\n\nUser question:\n'+m.content}:m);
+  const tools=TOOLS.map(t=>({...t,execute:async inp=>{bubble('tool','· '+t.name.replace(/_/g,' '));try{return t.execute(inp||{})}catch(e){return {error:String(e.message||e)}}}}));
+  try{
+    const onText=({text})=>{out.textContent=text;logEl.scrollTop=logEl.scrollHeight};
+    const r=sample.hosted?await sample(q,{tools,onText}):await sample(msgs,{tools,cache:false,signal:abort.signal,onText});
+    out.textContent=r.text||'(no answer)';chat.push({role:'assistant',content:r.text||''});
+  }catch(e){
+    out.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude access was not allowed for this page.':(e&&e.text)||'Something went wrong. Try again.';
+    chat.pop();
+  }finally{busy=false;$('#asksend').disabled=false;logEl.scrollTop=logEl.scrollHeight}
+}
+$('#askform').addEventListener('submit',e=>{e.preventDefault();const q=$('#askq').value;$('#askq').value='';ask(q)});
+$('#askq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askform').requestSubmit()}});
+$('#askchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)ask(b.textContent)});
+$('#askclear').addEventListener('click',()=>{if(abort)abort.abort();chat=[];hostedHist=[];logEl.textContent=''});
+bubble('ai','Hi! Ask me where a product goes, how many shelves fit, or why a shelf needs a certain slot.');
+/* Hosted mode: when this page runs on its own website, /api/chat holds the API key and the page runs the tools. */
+const API='/api/chat';let hostedHist=[];
+async function hostedSample(q,{tools,onText}){
+  const start=hostedHist.length;hostedHist.push({role:'user',content:q});
+  try{
+    for(let step=0;step<10;step++){
+      const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hostedHist})});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok||!Array.isArray(data.content))throw {code:r.status===429?'rate_limited':'error',text:data.error||'The assistant could not answer. Try again.'};
+      hostedHist.push({role:'assistant',content:data.content});
+      const text=data.content.filter(b=>b.type==='text').map(b=>b.text).join(' ').trim();
+      if(text&&onText)onText({text});
+      if(data.stop_reason==='refusal')return {text:text||'I can’t help with that one.'};
+      if(data.stop_reason!=='tool_use')return {text};
+      const results=[];
+      for(const b of data.content.filter(b=>b.type==='tool_use')){
+        const t=tools.find(x=>x.name===b.name);let out,bad=false;
+        try{out=t?await t.execute(b.input||{}):{error:'unknown tool'}}catch(e){out={error:String(e&&e.message||e)};bad=true}
+        results.push(Object.assign({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(out)},bad?{is_error:true}:{}));
+      }
+      hostedHist.push({role:'user',content:results});
+    }
+    return {text:'That took too many steps. Try asking in a simpler way.'};
+  }catch(e){hostedHist.length=start;throw e}
+}
+hostedSample.hosted=true;
+async function probeHosted(){
+  if(!/^https?:$/.test(location.protocol))return false;
+  try{const r=await fetch(API,{method:'GET'});if(!r.ok)return false;const d=await r.json();return !!(d&&d.ok)}catch(e){return false}
+}
+let sampleP=null;
+function getSample(){
+  if(sample)return Promise.resolve(sample);
+  if(!sampleP)sampleP=(async()=>{
+    if(await probeHosted()){sample=hostedSample;return sample}
+    for(let i=0;i<60&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,250));
+    try{sample=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){sample=null}
+    if(!sample)sampleP=null;
+    return sample;
+  })();
+  return sampleP;
+}
+getSample();
+
+function refresh(){renderSpecs();renderNext();renderProducts();renderLayout();if(R){buildCab();buildShelves()}if(lastPlan)$('#fres').innerHTML=''}
+
+if(!layout){lastPlan=plan(products,null);layout={shelves:lastPlan.shelves.map(s=>({slot:s.slot,items:s.items,hl:false}))}}
+renderSpecs();renderProducts();renderLayout();if(lastPlan)renderPlan(lastPlan);
+try{initThree()}catch(err){const l=$('#loading');if(l)l.textContent='The 3D view could not start on this device. The planner still works.'}
+renderNext();
+}
+</script>
+</body>
+</html>

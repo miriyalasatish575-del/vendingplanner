@@ -1,0 +1,10 @@
+{
+  "name": "vending-shelf-planner",
+  "private": true,
+  "type": "module",
+  "description": "3D vending machine shelf planner with an AI assistant",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest"
+  }
+}
