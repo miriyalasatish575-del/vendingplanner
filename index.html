@@ -201,7 +201,6 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
         <button type="button" data-view="close">Close-up</button>
         <button type="button" id="railsbtn" aria-pressed="false">Support rails only</button>
         <button type="button" id="measbtn" aria-pressed="false">Measure</button>
-        <button type="button" id="fillbtn" aria-pressed="false">▶ Fill machine</button>
       </div>
     </div>
   </section>
@@ -573,7 +572,6 @@ function tick(){
     const tr=sg.userData.tray;if(selFrame.parent!==tr){tr.add(selFrame);const sp=sg.userData.kind==='spiral';selFrame.scale.set(S.lanes*S.laneW+3,.7,.7);selFrame.position.set(0,sp?LF+S.sink-SPIRAL_RAIL+SP_FLOOR+.9:LF+.2,(D-12)/2+1.4)}
     selFrame.material.opacity=reduce?.8:.45+.4*Math.sin(tAll*5)}
   else if(selFrame&&selFrame.parent)selFrame.parent.remove(selFrame);
-  fillTick(dt);
   if(camGo){const k=Math.min(1,dt*4.5);cam.position.lerp(camGo.p,k);ctl.target.lerp(camGo.t,k);if(cam.position.distanceTo(camGo.p)<.3&&ctl.target.distanceTo(camGo.t)<.3)camGo=null}
   panelOffset();const kx=reduce?1:Math.min(1,dt*6);vo.x+=(voT.x-vo.x)*kx;vo.y+=(voT.y-vo.y)*kx;
   const zOld=cam.zoom;cam.zoom+=(voT.z-cam.zoom)*kx;if(Math.abs(cam.zoom-voT.z)<.002)cam.zoom=voT.z;
@@ -681,48 +679,6 @@ function snackProto(it,w,ph){const key=`s|${it.name}|${ph}|${w}`;if(protoC[key])
   geo.computeVertexNormals();geo.translate(0,ph/2,0);
   const front=new THREE.MeshStandardMaterial({map:labelTex(it.name,st,bar?'bar':'bag'),roughness:.32,metalness:.3}),side=new THREE.MeshStandardMaterial({color:st.label,roughness:.4,metalness:.25});
   const g=new THREE.Group();g.add(new THREE.Mesh(geo,[side,side,side,side,front,side]));return protoC[key]=g}
-/* a hand and arm, reaching into the machine along -z, palm on the front of the product */
-function makeHand(){const g=new THREE.Group(),skin=mat('#e2a983',{r:.55}),sleeve=mat('#1f3b70',{r:.75}),cuff=mat('#f2f2f2',{r:.6});
-  const palm=new THREE.Mesh(G('palm',()=>new THREE.SphereGeometry(1,22,16)),skin);palm.scale.set(3.3,3.9,1.25);palm.position.set(0,0,1.15);g.add(palm);
-  const fing=G('fing',()=>{const c=new THREE.CylinderGeometry(.55,.62,1,10);c.rotateX(Math.PI/2);return c}),tip=G('tip',()=>new THREE.SphereGeometry(.58,10,8));
-  const finger=(x,y,len,rad)=>{const f=new THREE.Mesh(fing,skin);f.scale.set(rad,rad,len);f.position.set(x,y,1-len/2);g.add(f);const t=new THREE.Mesh(tip,skin);t.scale.setScalar(rad);t.position.set(x*.93,y,1-len);g.add(t)};
-  [2.5,.9,-.7,-2.2].forEach((y,i)=>finger(3.45,y,[4.2,4.9,4.6,3.8][i],1));finger(-3.4,-.7,3.6,1.25);
-  const dir=new THREE.Vector3(.22,.42,1).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir),st=new THREE.Vector3(0,-.6,2.1);
-  const part=(r1,r2,a,b,m)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,b-a,18),m);c.quaternion.copy(q);c.position.copy(st.clone().addScaledVector(dir,(a+b)/2));g.add(c)};
-  part(2.3,2.7,0,12,skin);part(3.2,3.2,11.5,12.8,cuff);part(3.4,3.8,12.6,60,sleeve);
-  return g}
-/* ---------- a hand fills a shelf: each product goes in at the front and pushes the ones before it back ---------- */
-let fillQ=[],fillNow=null,hand=null;
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-function fillShelf(o,secs=5){if(!o||reduce||!o.userData.tray)return;const L=(o.userData.tray.userData.lanes||[]).filter(l=>l.items.length);if(!L.length)return;
-  if(fillNow&&fillNow.o===o||fillQ.some(q=>q.o===o))return;fillQ.push({o,secs});if(!fillNow)nextFill()}
-function fillMachine(){skipFill();[...shelvesG.children].filter(o=>o.userData.tray).sort((a,b)=>a.userData.slot-b.userData.slot).forEach(o=>fillShelf(o,3.2))}
-function nextFill(){
-  while(fillQ.length){const {o,secs}=fillQ.shift();if(!o.parent)continue;const tr=o.userData.tray,L=tr.userData.lanes.filter(l=>l.items.length),steps=[];
-    L.forEach(l=>{l.items.forEach(m=>m.visible=false);if(l.pusher)l.pusher.position.z=l.pz0;if(l.coil)l.coil.rotation.z=0;for(let k=0;k<l.items.length;k++)steps.push({l,k})});
-    fillNow={o,tr,steps,i:0,p:0,wait:.6,end:0,dur:Math.min(.4,Math.max(.06,secs/steps.length)),was:tr.userData.tz||0};tr.userData.tz=pullOut();
-    if(!hand)hand=makeHand();tr.add(hand);hand.visible=false;fillBtn(true);
-    $('#hudmsg').textContent=`Filling the ${o.userData.kind==='spiral'?'spiral':'pusher'} shelf in slot ${lab(o.userData.slot)}…`;focusSlot(o.userData.slot);return}
-  fillNow=null;if(hand&&hand.parent)hand.parent.remove(hand);fillBtn(false)}
-/* put every product of a shelf where it belongs */
-function snapLanes(tr){(tr.userData.lanes||[]).forEach(l=>{l.items.forEach((m,j)=>{m.visible=true;m.position.z=l.zs(j)});if(l.pusher)l.pusher.position.z=l.pzF;if(l.coil)l.coil.rotation.z=0})}
-function skipFill(){fillQ.forEach(q=>q.o.userData.tray&&snapLanes(q.o.userData.tray));fillQ=[];
-  if(fillNow){snapLanes(fillNow.tr);fillNow.tr.userData.tz=fillNow.was;fillNow=null}if(hand&&hand.parent)hand.parent.remove(hand);fillBtn(false)}
-function fillBtn(on){const b=$('#fillbtn');if(b){b.textContent=on?'■ Skip filling':'▶ Fill machine';b.setAttribute('aria-pressed',on)}}
-function fillTick(dt){const f=fillNow;if(!f)return;
-  if(!f.o.parent){fillNow=null;nextFill();return}
-  if(f.wait>0){f.wait-=dt;return}
-  const st=f.steps[f.i];
-  if(!st){/* hand goes back out, the shelf slides back in */
-    hand.position.z+=dt*60;f.end+=dt;if(f.end>.35){hand.visible=false;f.tr.userData.tz=f.was;$('#hudmsg').textContent=`Slot ${lab(f.o.userData.slot)} filled · ${f.steps.length} ${f.o.userData.kind==='spiral'?'packets':'drinks'}`;f.o=null;nextFill()}return}
-  const {l,k}=st,n=l.items.length;f.p+=dt/f.dur;const p=Math.min(1,f.p),e=ease(p),it=l.items[n-1-k];it.visible=true;
-  const zi=l.zOut+(l.zs(0)-l.zOut)*e;it.position.z=zi;
-  for(let kk=0;kk<k;kk++){const sl=k-1-kk;l.items[n-1-kk].position.z=Math.min(l.zs(sl),zi-(sl+1)*l.step)}
-  if(l.pusher)l.pusher.position.z=Math.min(l.pz0,(k?l.items[n-1].position.z:zi)-l.r-.3);
-  if(l.coil)l.coil.rotation.z=-Math.PI*2*(k+Math.max(0,(p-.45)/.55))*.5;
-  const tgt=new THREE.Vector3(l.x,l.hy,zi+l.r+.05);if(!hand.visible){hand.visible=true;hand.position.copy(tgt).add(new THREE.Vector3(0,0,12))}
-  hand.position.lerp(tgt,Math.min(1,dt*28));
-  if(f.p>=1){f.p=0;f.i++;if(k===n-1){l.items.forEach((m,j)=>m.position.z=l.zs(j));if(l.pusher)l.pusher.position.z=l.pzF;if(l.coil)l.coil.rotation.z=0}}}
 
 function shelfMesh(sh,hl){
   const g=new THREE.Group();const TW=S.lanes*S.laneW,TD=D-12,front=TD/2,dia=S.laneW-.35,r=dia/2;
@@ -955,7 +911,7 @@ function applyPlan(p){
   const from={};
   layout={shelves:p.shelves.map(s=>{const hl=s.action==='move'||s.action==='add';if(s.from!=null)from[s.slot]=s.from;else from[s.slot]=Math.min(s.slot+8,S.slots);return {slot:s.slot,items:s.items.map(i=>({...i})),hl}}).sort((a,b)=>a.slot-b.slot)};
   save('vsp2-l',layout);renderLayout();buildShelves(from);
-  $('#hudmsg').textContent='Red label = shelf that moves or is added';if(R)fillMachine();
+  $('#hudmsg').textContent='Red label = shelf that moves or is added';
 }
 /* every shelf (pusher and spiral), bottom to top, with its room and whether it touches what is above */
 function layoutChecks(){
@@ -1031,7 +987,6 @@ function addShelf(k){
   if(sp){spirals=spirals||[];spirals.push({slot:k,h,used:items.length?SP_LANES:0,items});spirals.sort((a,b)=>a.slot-b.slot)}
   else{layout=layout||{shelves:[]};layout.shelves.forEach(x=>x.hl=false);layout.shelves.push({slot:k,hl:true,items});layout.shelves.sort((a,b)=>a.slot-b.slot)}
   save('vsp2-l',layout);syncM();renderLayout();buildShelves();kMinfo();focusSlot(k);
-  if(h>0)fillShelf(shelvesG.children.find(g=>g.userData.slot===k&&(g.userData.kind==='spiral')===sp),5);
   const C=layoutChecks(),j=C.findIndex(r=>r.x.slot===k&&r.x.sp===sp),r=C[j],b=j>0?C[j-1]:null,probs=[r&&r.bad,b&&b.bad].filter(Boolean);
   const ok=`${sp?'Spiral':'Pusher'} shelf added in hole ${lab(k)}${h>0?` with ${nm} (${f1(h)} cm)`:' (empty)'}. ${sp?'Snacks':'Drinks'} up to ${f1(r.fit)} cm fit on it.`;
   selShelf={sp,k};hudMove(probs.length?`Added in hole ${lab(k)}, but: `+probs.join(' '):r.tight||(b&&b.tight)?ok+' '+(r.tight||b.tight):ok+' It doesn\'t touch the shelves above or below.',probs.length>0)}
@@ -1060,12 +1015,10 @@ function slotOptions(sp,k){
   return `<table class="hudopts"><tr><th>Slot</th>${B?`<th>Below (slot ${lab(B.slot)}, ${B.sp?'snacks':'drinks'} now ${f1(tallest(B))} cm)</th>`:''}<th>On this shelf (now ${f1(tallest(me))} cm)</th><th></th></tr>${rows.join('')}</table><small style="color:#bbb">≤ = tallest product that fits with ${S.space} cm space · ⚠️ tight = fits, less space · ❌ = touches</small>`}
 function hudMove(msg,bad){if(!selShelf)return;const o=slotOptions(selShelf.sp,selShelf.k);
   showPanel(`<div class="shh">${selShelf.sp?'Spiral':'Pusher'} shelf · slot ${lab(selShelf.k)}</div>
-    <div class="shbtns"><button type="button" class="hudbtn" data-mv="-1">▼ Hole down</button><button type="button" class="hudbtn" data-mv="1">▲ Hole up</button><button type="button" class="hudbtn" data-rm="1">✕ Remove</button><button type="button" class="hudbtn" data-fill="1">▶ Fill shelf</button></div><p class="shmsg${bad?' bad':''}">${esc(msg)}</p>`+
+    <div class="shbtns"><button type="button" class="hudbtn" data-mv="-1">▼ Hole down</button><button type="button" class="hudbtn" data-mv="1">▲ Hole up</button><button type="button" class="hudbtn" data-rm="1">✕ Remove</button></div><p class="shmsg${bad?' bad':''}">${esc(msg)}</p>`+
     (o?`<details${optOpen?' open':''}><summary>What fits a few holes up or down</summary>${o}</details>`:''));
   const d=$('#shp details');if(d)d.addEventListener('toggle',()=>{optOpen=d.open});
   $('#hudmsg').textContent=bad?`Slot ${lab(selShelf.k)}: touches, see the panel`:`Slot ${lab(selShelf.k)} picked · drag to turn · × closes the panel`}
-$('.stage').addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(!b||!selShelf)return;
-  fillShelf(shelvesG.children.find(g=>g.userData.slot===selShelf.k&&(g.userData.kind==='spiral')===selShelf.sp),5)});
 $('.stage').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||!selShelf)return;moveShelf(selShelf.sp,selShelf.k,selShelf.k+(+b.dataset.mv)*(S.fromTop?-1:1))});
 $('#layout').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('slotin'))return;selShelf={sp:t.dataset.sp==='1',k:+t.dataset.k};moveShelf(t.dataset.sp==='1',+t.dataset.k,unlab(Math.round(+t.value)))});
 function renderSpecs(){
@@ -1094,7 +1047,6 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 $('#measbtn').addEventListener('click',e=>{measOn=!measOn;e.currentTarget.setAttribute('aria-pressed',measOn);clearMeas();
   $('#hudmsg').textContent=measOn?'Measure: tap a hole, then another hole · or tap a shelf or support rail':'Tap a shelf to pull it out · drag to turn · scroll to zoom'});
 $('#railsbtn').addEventListener('click',e=>{railsOnly=!railsOnly;e.currentTarget.setAttribute('aria-pressed',railsOnly);buildRails();if(railsOnly)view('close');else $('#hudmsg').textContent='Tap a shelf to pull it out · drag to turn · scroll to zoom'});
-$('#fillbtn').addEventListener('click',()=>{if(fillNow||fillQ.length)skipFill();else{if(railsOnly)$('#railsbtn').click();fillMachine()}});
 $('#railslots').addEventListener('input',buildRails);$('#pushslots').addEventListener('input',buildRails);$('#spiralslots').addEventListener('input',buildRails);$('#spshelfslots').addEventListener('input',buildRails);
 document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)view(b.dataset.view)});
 $('#nslot').addEventListener('input',renderNext);$('#nl').addEventListener('input',renderNext);$('#nh').addEventListener('input',renderNext);
@@ -1438,7 +1390,7 @@ $('#dbuild').addEventListener('click',e=>{const t=e.target.closest('button');if(
       else{drinks.push({name,h:x.r.h,qty:P_FULL()});shelves.push({slot:x.k,hl:false,items:[{name,h:x.r.h,lanes:S.lanes,qty:P_FULL(),color}]})}});
     const m={id:b.id,name:b.name.trim()||`Machine ${nextNo()}`,holes:b.holes,hasP:drinks.length>0,hasS:snacks.length>0,pushers:drinks.length||Math.min(S.owned,6),spirals:snacks.length||2,
       drinks,snacks,layout:{shelves},spLayout:sps,build:{pack:b.pack,rows:b.rows.map(({type,name,h})=>({type,name,h}))}};
-    const at=machines.findIndex(x=>x.id===m.id);if(at>=0)machines[at]=m;else machines.push(m);saveM();bd=null;openMachine(m.id);if(R)fillMachine()}});
+    const at=machines.findIndex(x=>x.id===m.id);if(at>=0)machines[at]=m;else machines.push(m);saveM();bd=null;openMachine(m.id)}});
 
 const saveM=()=>{try{localStorage.setItem('vsp-m',JSON.stringify(machines))}catch(e){}};
 function syncM(){const m=machines.find(x=>x.id===curM);if(!m)return;m.drinks=products.map(({name,h,qty})=>({name,h,qty}));m.layout=layout;m.spLayout=spirals;saveM()}
