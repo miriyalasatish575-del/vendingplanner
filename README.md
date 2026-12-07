@@ -6,6 +6,12 @@ no account, no API key. Everything runs in the browser.
 - **3D machine**: rails, slots, shelves, products and pushers at true scale.
 - **Next shelf**: put a product on a shelf and get the slot for the shelf above.
 - **Fill machine**: list your drinks and bottle counts; it places the shelves and products.
+- **Pick a hole**: choose the hole for a shelf yourself (tap a hole in 3D or type it), pick pusher or
+  spiral and the product and lanes. That shelf stays put and the other shelves move to make room; if
+  all your shelves are in already, one of them (an empty one first) goes into that hole.
+- **Move a shelf**: type a new slot in the Machine now table, or tap a shelf in 3D and use
+  ▲ hole up / ▼ hole down. Only that shelf moves; the Check column and the message say if its
+  products or pushers now touch the shelf above, or the shelf below touches it.
 - **Leftovers**: find where a leftover product fits.
 - **Measurements**: all machine measurements, editable.
 - **Helper chat** (button in the corner): answers short questions like "20 Coke 12 cm, where?"
@@ -25,6 +31,29 @@ Every push to `main` updates the live site.
 
 ## Measurements used
 
-Rail 112 cm with 54 slots (2.074 cm per slot), slot to shelf floor 2.5 cm, shelf hangs 2.3 cm below
-its slot, pusher 10 cm, space above product 1.5 cm, 10 lanes of about 6.7 cm, lane depth 45 cm
-(assumed). Change them in the Measurements tab.
+Rail 112 cm with 54 slots (2.074 cm per slot). The 4.8 cm support rail sits just under its hole
+(the hole stays visible). The shelf floor is 3.8 cm below the support rail top, so the 11 cm pusher
+(total height) ends 7.2 cm above the rail top. Drinks stand on a lane bed 1 cm above the shelf floor,
+so the pusher top is 10 cm above where a drink stands. An empty pusher shelf needs 7 slots (14.5 cm)
+to the next shelf; a 12 cm Coke needs 8. The lowest shelf goes in hole 3 (lower, the rail would hang past the end of the side rail)
+and the highest in hole 50, so at most 7 pusher shelves fit. Space above product 1.5 cm, 9 lanes of
+about 6.7 cm on a pusher shelf (10 spirals on a spiral shelf), lane depth 45 cm (assumed). Spiral support rail 7 cm, spiral shelf 13 cm from the rail
+bottom, snacks stand on a floor 2 cm above the rail bottom (11 cm below the shelf top). Spiral shelves
+go at the top of the machine and the pusher shelves fill the space below; one spiral holds 10 packets.
+Change the pusher values in the Measurements tab.
+
+## Machines
+
+The page opens on a dashboard of machines. Add a machine, answer the questions (pushers, spirals or
+both; how many holes on each side rail and how many shelves of each; then for each pusher shelf the
+one drink it holds and for each spiral shelf the one snack it holds, with their heights) and the plan
+opens. One product fills a whole shelf. A machine with fewer holes keeps the same 2.074 cm hole spacing, so its
+rail is shorter. Machines are saved in the browser on that device.
+
+**Build a machine** (on the dashboard) is the other way in: list the shelves from the bottom up, each
+one pusher or spiral with its product and height, in the order you want them. The app works out the
+hole for every shelf, either spreading the spare holes between the shelves or packing them from the
+bottom, and opens it in 3D.
+
+`machine-drawing.pdf` is the mechanical drawing and `pusher-height-drawing.pdf` shows the support
+rail and pusher heights from the side.
