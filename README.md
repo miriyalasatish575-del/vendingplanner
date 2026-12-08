@@ -29,6 +29,26 @@ no account, no API key. Everything runs in the browser.
 
 Every push to `main` updates the live site.
 
+## Landing page and effects (bright.blue)
+
+The page opens on a bright.blue landing: an animated hero, then a pinned scroll story (Measure, Pick, Fill,
+Ready) drawn with Three.js and driven by one GSAP ScrollTrigger timeline, then the planner itself in
+`#planner` (nothing scrolls or pins inside it). Logos are in `assets/` and are used as they are.
+
+To turn effects down, change `FX` near the top of the script in `index.html`:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `pinDesktop` / `pinMobile` | 4 / 2.5 | how many screens the scroll story lasts |
+| `particles` | 28 | floating dots in the hero (0 = none) |
+| `shadows` | true | soft 3D shadows (always off on phones and low-power devices) |
+| `glass` | true | glass front on the planner machine |
+| `fillSpeed` | 1 | fill animation speed after "Work out shelves" (2 = twice as fast, 0 = off) |
+| `storyBottles` | 4 | bottles per lane in the story machine |
+
+People who turn on "reduce motion" on their device get no scrubbing or pinning: the story stages are shown
+as plain stacked sections. If WebGL is not available, a flat drawing of the machine is shown instead.
+
 ## Measurements used
 
 Rail 112 cm with 54 slots (2.074 cm per slot). The 4.8 cm support rail sits just under its hole

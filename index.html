@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vending Shelf Planner</title>
+<title>Vending Shelf Planner · bright.blue</title>
+<meta name="description" content="Free 3D vending shelf planner by bright.blue: measure the rails, pick the holes, fill the lanes and print the data sheet.">
+<meta name="theme-color" content="#05061A">
+<link rel="icon" type="image/png" href="assets/logo-mark-blue.png">
+<link rel="apple-touch-icon" href="assets/logo-mark-blue.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
 <style>
 #sheet{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto}
 #sheet .shin{max-width:1100px;margin:0 auto;padding:20px 18px 40px}
@@ -23,27 +27,27 @@ body.shopen{overflow:hidden}
    IDEA the machine's own service door: black cabinet, slotted side rails, red side panel, aluminium label strips
    PICTURE a live 3D cabinet at true scale whose shelves slide to the slots the plan picks
    COLOUR white or near-black ground, machine-black stage, signal red #e4002b for moves and the answer, aluminium grey
-   TYPE Archivo wide 800 for titles and the answer + Inter for everything else
+   TYPE Nunito 800/900 for titles and the answer + DM Sans for everything else (bright.blue)
    LAYOUT laptop: stage left, tool panel right, shelf table full width below; phone: title, stage, panel, table */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#5d5d5d,#a8a8a8);--line:light-dark(#dedede,#2e2e2e);--panel:light-dark(#f4f4f4,#181818);--field:light-dark(#ffffff,#0f0f0f);--red:#e4002b;--redink:light-dark(#c10024,#ff5470);--alu:light-dark(#8c9196,#9aa0a6)}
+:root{color-scheme:dark;--bg:#05061A;--ink:#f4f6ff;--mute:#a7aed6;--line:#232a5c;--panel:#0a0d2e;--field:#080b26;--red:#183FF6;--redink:#8ea3ff;--warn:#ff7a8e;--alu:#9aa0a6;--blue:#183FF6;--blue2:#5B7BFF;--grad:linear-gradient(90deg,#183FF6,#5B7BFF);--bb:64px}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Nunito,'DM Sans',sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05}
 h1{font-size:clamp(28px,3.4vw,40px);margin:0}
 h2{font-size:22px;margin:0 0 10px}
 .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding:20px max(3vw,16px) 14px;border-top:6px solid var(--red)}
 .top p{margin:0;color:var(--mute)}
 .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;border-block:1px solid var(--line)}
-.stage{position:relative;min-height:640px;background:radial-gradient(120% 90% at 50% 30%,#3a3d42 0%,#1b1c1f 55%,#0c0c0d 100%)}
+.stage{position:relative;min-height:640px;background:radial-gradient(120% 90% at 55% 30%,#1c2670 0%,#0b0f38 52%,#05061A 100%)}
 #three{position:absolute;inset:0}
 #three canvas{display:block;width:100%;height:100%;touch-action:none}
 .hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
 .hud .msg{background:rgba(10,10,10,.78);color:#f2f2f2;padding:8px 12px;border-radius:6px;font-size:14px;max-width:100%}
 .views{display:flex;gap:6px;pointer-events:auto}
-.views button{background:rgba(10,10,10,.78);color:#eee;border:1px solid #444;border-radius:6px;min-height:36px;padding:0 12px;font:500 14px Inter,sans-serif;cursor:pointer}
+.views button{background:rgba(10,10,10,.78);color:#eee;border:1px solid #444;border-radius:6px;min-height:36px;padding:0 12px;font:500 14px 'DM Sans',sans-serif;cursor:pointer}
 .views button:hover{border-color:#999}
 .views button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .railsbox{pointer-events:auto;display:flex;align-items:center;gap:8px;font-weight:600}
@@ -64,44 +68,44 @@ h2{font-size:22px;margin:0 0 10px}
 .shp .hudopts th{white-space:normal;vertical-align:bottom}
 .hudbtn:active{transform:translateY(1px)}
 @media(max-width:700px){.shp{top:8px;right:8px;left:8px;width:auto;max-height:42%}.stage.pon{min-height:min(84vh,720px)}.stage.pon #hudmsg{display:none}}
-@media(min-width:901px) and (min-height:560px){.stage{position:sticky;top:0;align-self:start;height:min(calc(100vh - var(--hh,100px) - 6px),900px);min-height:520px;z-index:1}}
-.hudbtn{font:600 13px Inter,sans-serif;background:#2a2b2e;color:#fff;border:1px solid #666;border-radius:4px;padding:3px 8px;margin-top:4px;cursor:pointer}
+@media(min-width:901px) and (min-height:560px){.stage{position:sticky;top:var(--bb,64px);align-self:start;height:min(calc(100vh - var(--bb,64px) - 10px),900px);min-height:520px;z-index:1}}
+.hudbtn{font:600 13px 'DM Sans',sans-serif;background:#2a2b2e;color:#fff;border:1px solid #666;border-radius:4px;padding:3px 8px;margin-top:4px;cursor:pointer}
 .hudbtn:hover{border-color:#fff}
 .addf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0 3px}
-.addf select,.addf input{font:14px Inter,sans-serif;min-height:32px;margin:0;padding:3px 6px;border-radius:4px;border:1px solid #666;background:#fff;color:#111}
+.addf select,.addf input{font:14px 'DM Sans',sans-serif;min-height:32px;margin:0;padding:3px 6px;border-radius:4px;border:1px solid #666;background:#fff;color:#111}
 .addf #aName{width:12em}.addf #aH{width:6.5em}
 .hudopts{border-collapse:collapse;margin-top:6px;font-size:12.5px}
 .hudopts th,.hudopts td{padding:2px 8px 2px 0;text-align:left;white-space:nowrap}
 .hudopts th{color:#bbb;font-weight:600}
 .hudopts tr.now td{color:#fff;font-weight:700}
 .res input.slotin{width:4.6em;min-height:34px;margin:0;padding:4px 6px;text-align:right}
-.res .badrow td{background:rgba(228,0,43,.07)}
-.res .ok{color:#0f7a3d;font-weight:600}.res .tight,.probs .tight{color:#a35c00;font-weight:600}
+.res .badrow td{background:rgba(255,90,110,.1)}
+.res .ok{color:#4ade80;font-weight:600}.res .tight,.probs .tight{color:#ffb547;font-weight:600}
 .res caption.probs{caption-side:bottom;text-align:left;padding:8px 4px;font-size:14px;line-height:1.5}
 .railsbox input.short{width:5em}
-.railsbox input{width:11em;min-height:32px;border:1px solid #555;border-radius:4px;background:#111;color:#fff;padding:0 8px;font:500 14px Inter,sans-serif}
+.railsbox input{width:11em;min-height:32px;border:1px solid #555;border-radius:4px;background:#111;color:#fff;padding:0 8px;font:500 14px 'DM Sans',sans-serif}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font-size:15px}
 .panel{background:var(--panel);padding:16px max(2vw,16px) 24px;border-left:1px solid var(--line)}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
-.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px Inter,sans-serif;padding:10px 12px;min-height:44px;cursor:pointer}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px 'DM Sans',sans-serif;padding:10px 12px;min-height:44px;cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .pane[hidden]{display:none}
 .lede{color:var(--mute);margin:0 0 14px;font-size:15px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-bottom:12px}
 label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
-input[type=number],input[type=text],textarea,select{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 10px;margin-top:4px;min-height:44px}
+input[type=number],input[type=text],textarea,select{width:100%;font:16px 'DM Sans',sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 10px;margin-top:4px;min-height:44px}
 input:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
-.chip,.btn{font:600 14px Inter,sans-serif;border-radius:6px;cursor:pointer;min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.chip,.btn{font:600 14px 'DM Sans',sans-serif;border-radius:6px;cursor:pointer;min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
 .chip:hover,.btn:hover{border-color:var(--ink)}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff}
-.btn.main:hover{background:#c10024}
+.btn.main:hover{background:#0f2fd6}
 .answer{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
 .big{font-size:clamp(40px,5vw,60px);color:var(--redink);white-space:nowrap}
 .sum{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;margin:6px 0 0}
-.warn{color:var(--redink);font-weight:600}
+.warn{color:var(--warn);font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
-.seg button{border:0;background:var(--field);color:var(--mute);font:600 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button{border:0;background:var(--field);color:var(--mute);font:600 14px 'DM Sans',sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ptable{width:100%;border-collapse:collapse;font-size:15px}
 .ptable th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:4px}
@@ -128,8 +132,8 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .check{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);margin:4px 0 12px}
 .check input{width:20px;height:20px}
 .log{display:flex;flex-direction:column;gap:10px;flex:1;min-height:120px;overflow-y:auto;padding:2px}
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 16px;border:0;border-radius:26px;background:var(--red);color:#fff;font:700 15px Inter,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-.fab:hover{background:#c10024}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 16px;border:0;border-radius:26px;background:var(--red);color:#fff;font:700 15px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.fab:hover{background:#0f2fd6}
 .fab[aria-expanded=true]{display:none}
 .chatbox{position:fixed;right:16px;bottom:16px;z-index:60;width:min(420px,calc(100vw - 32px));height:min(640px,calc(100svh - 32px));display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 .chatbox[hidden]{display:none}
@@ -150,31 +154,201 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 @media(max-width:600px){.stage{min-height:400px}.res{font-size:13px}.ptable .n{width:4.2em}}
 /* machines dashboard and setup questions */
 .dash{padding:22px max(3vw,16px) 48px;border-top:1px solid var(--line)}
-.dash[hidden],#planner[hidden],#allm[hidden]{display:none}
+.dash[hidden],#planbody[hidden],#allm[hidden]{display:none}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
 .mcard{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
-.mcard h3{font:800 22px Archivo,Inter,sans-serif;font-stretch:112%;margin:0;letter-spacing:-.01em}
+.mcard h3{font:800 22px Nunito,'DM Sans',sans-serif;font-stretch:112%;margin:0;letter-spacing:-.01em}
 .mcard .sum{margin:0}
 .mcard .actions{margin:6px 0 0}
-.mcard.add{border-style:dashed;align-items:center;justify-content:center;min-height:160px;cursor:pointer;font:700 17px Inter,sans-serif;color:var(--ink)}
+.mcard.add{border-style:dashed;align-items:center;justify-content:center;min-height:160px;cursor:pointer;font:700 17px 'DM Sans',sans-serif;color:var(--ink)}
 .mcard.add:hover{border-color:var(--red);color:var(--redink)}
 .mcard.add span{font-size:34px;line-height:1;color:var(--red)}
 .wiz{max-width:760px}
 .wiz .stepno{color:var(--mute);font-size:14px;font-weight:600;margin:0 0 4px}
 .wiz h2{font-size:clamp(24px,3vw,32px)}
 .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0 16px}
-.pick button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:700 18px Inter,sans-serif;cursor:pointer;min-height:96px}
-.pick button small{font:400 14px Inter,sans-serif;color:var(--mute)}
+.pick button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:700 18px 'DM Sans',sans-serif;cursor:pointer;min-height:96px}
+.pick button small{font:400 14px 'DM Sans',sans-serif;color:var(--mute)}
 .pick button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
-.pick button[aria-pressed=true]::after{content:"Selected";font:700 12px Inter,sans-serif;color:var(--redink)}
+.pick button[aria-pressed=true]::after{content:"Selected";font:700 12px 'DM Sans',sans-serif;color:var(--redink)}
 .wiz .row{max-width:520px}
 .hbar{display:flex;align-items:center;gap:12px}
 .hbar b{font-size:17px}
+/* ================= bright.blue layer =================
+   palette #05061A ground, #183FF6 brand blue, #5B7BFF light blue, white text; Nunito headings, DM Sans body */
+html{scroll-padding-top:var(--bb)}
+.skiplink{position:absolute;left:-9999px;top:8px;z-index:80;background:#fff;color:#05061A;padding:8px 12px;border-radius:8px;font-weight:700}
+.skiplink:focus{left:8px}
+.bbar{position:fixed;top:0;left:0;right:0;z-index:45;height:var(--bb);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(3vw,16px);transition:height .35s ease,background .35s ease,box-shadow .35s,backdrop-filter .35s}
+.bbar.small{height:52px;background:rgba(5,6,26,.72);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 1px 0 rgba(91,123,255,.2)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 21px Nunito,system-ui,sans-serif;letter-spacing:-.01em;border-radius:999px}
+.bmark{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#183FF6;flex:none;transition:width .35s,height .35s}
+.bmark img{width:62%;height:auto;display:block}
+.bbar.small .bmark{width:32px;height:32px}.bbar.small .brand{font-size:19px}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;background:#183FF6;color:#fff;font:700 15px 'DM Sans',system-ui,sans-serif;text-decoration:none;border:1px solid #183FF6;cursor:pointer;box-shadow:0 6px 22px rgba(24,63,246,.35);transition:transform .2s,box-shadow .2s,background .2s,min-height .35s}
+.pill:hover{background:#2a4ffa;transform:translateY(-1px);box-shadow:0 10px 30px rgba(24,63,246,.5)}
+.bbar.small .pill{min-height:38px}
+.pill.ghost{background:rgba(24,63,246,.08);border-color:rgba(142,163,255,.6);box-shadow:none}
+.pill:focus-visible,.brand:focus-visible,.down:focus-visible,.sdots button:focus-visible,.skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:46;background:linear-gradient(90deg,#183FF6,#5B7BFF);transform-origin:0 50%;transform:scaleX(0);opacity:0;transition:opacity .3s;pointer-events:none}
+.sbar.on{opacity:1}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* hero */
+.hero{position:relative;overflow:hidden;background:var(--bg)}
+#sentinel{position:absolute;top:0;left:0;height:40px;width:1px}
+.hin{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--bb) + 24px) 20px 72px}
+.hglow{position:absolute;left:50%;top:40%;width:min(1100px,160vw);aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgba(24,63,246,.55),rgba(24,63,246,.18) 45%,transparent 72%);animation:glowPulse 9s ease-in-out infinite alternate;pointer-events:none;z-index:0}
+@keyframes glowPulse{from{opacity:.6;scale:.9}to{opacity:1;scale:1.08}}
+.parts{position:absolute;inset:0;z-index:1;pointer-events:none}
+.parts i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#8ea3ff;opacity:var(--o);box-shadow:0 0 8px #5B7BFF;animation:floatP var(--d) ease-in-out infinite}
+@keyframes floatP{0%,100%{transform:translate(0,24px)}50%{transform:translate(14px,-26px)}}
+.hlogo{display:flex;align-items:center;gap:16px;margin-bottom:30px}
+.hcirc{display:grid;place-items:center;width:clamp(72px,11vw,104px);aspect-ratio:1;border-radius:50%;background:#183FF6;animation:circIn 1s cubic-bezier(.2,.8,.2,1.25) both,circGlow 3.4s ease-in-out 1s infinite}
+.hmark{width:62%;height:auto;animation:markIn .8s .45s cubic-bezier(.2,.8,.2,1) both}
+.hwm{font:900 clamp(30px,5vw,46px) Nunito,system-ui,sans-serif;color:#fff;letter-spacing:-.02em;animation:wmIn .8s .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes circIn{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes circGlow{0%,100%{box-shadow:0 0 30px 4px rgba(24,63,246,.55)}50%{box-shadow:0 0 70px 18px rgba(91,123,255,.6)}}
+@keyframes markIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes wmIn{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.htitle{font:900 clamp(40px,7.4vw,92px)/1.02 Nunito,system-ui,sans-serif;letter-spacing:-.03em;margin:0;max-width:13ch;color:#fff}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.w>span{display:inline-block}
+.htitle .w>span{animation:wordUp .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.9s + var(--i)*90ms)}
+@keyframes wordUp{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
+.hsub{max-width:42ch;margin:22px auto 0;color:#c3c9ee;font-size:clamp(16px,1.6vw,20px);animation:fadeUp .8s 1.5s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.down{margin-top:42px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid rgba(91,123,255,.6);background:rgba(24,63,246,.18);animation:fadeUp .8s 1.8s both,downPulse 2.2s 2.6s ease-in-out infinite}
+@keyframes downPulse{0%,100%{transform:translateY(0);box-shadow:0 0 0 0 rgba(91,123,255,.5)}50%{transform:translateY(8px);box-shadow:0 0 0 14px rgba(91,123,255,0)}}
+.why{position:relative;z-index:2;padding:0 max(3vw,16px) 96px;max-width:1180px;margin:0 auto}
+.whyh{font:800 13px 'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.18em;color:#8ea3ff;text-align:center;margin:0 0 18px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.wcard{padding:24px;border-radius:18px;background:linear-gradient(180deg,rgba(24,63,246,.16),rgba(10,13,46,.65));border:1px solid rgba(91,123,255,.25)}
+.wcard svg{width:36px;height:36px;color:#5B7BFF}
+.wcard h3{font:800 22px Nunito,sans-serif;margin:12px 0 6px;color:#fff}
+.wcard p{margin:0;color:#b8c0ea;font-size:15px}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*120ms)}
+.reveal.in{opacity:1;transform:none}
+.words.reveal{opacity:1;transform:none}
+.words.reveal .w>span{transform:translateY(110%);opacity:0;transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s;transition-delay:calc(var(--i,0)*70ms)}
+.words.reveal.in .w>span{transform:none;opacity:1}
+/* scroll story: one pinned canvas behind five stages */
+#story{position:relative;background:var(--bg)}
+.spin{position:relative;height:100vh;height:100svh;overflow:hidden}
+.scv{position:absolute;inset:0;z-index:0}
+.scv canvas{display:block;width:100%;height:100%;touch-action:pan-y;pointer-events:none}
+.sfade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(5,6,26,.94) 0%,rgba(5,6,26,.6) 34%,rgba(5,6,26,0) 58%)}
+.spanels{position:absolute;inset:0;z-index:2;pointer-events:none}
+.sp{position:absolute;left:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(540px,44vw);pointer-events:auto}
+.mo .sp:not([data-s="0"]){opacity:0;visibility:hidden}
+.sp .kick{font:700 13px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8ea3ff;margin:0 0 10px}
+.sp h2{font:900 clamp(32px,4.6vw,64px)/1.04 Nunito,sans-serif;letter-spacing:-.025em;margin:0 0 14px;color:#fff}
+.sp p{color:#c3c9ee;font-size:clamp(16px,1.4vw,19px);margin:0 0 12px;max-width:38ch}
+.cnts{display:flex;gap:24px;flex-wrap:wrap;margin-top:8px}
+.cnts b{display:block;font:900 clamp(34px,4vw,56px)/1.05 Nunito,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.cnts span{color:#a7aed6;font-size:14px}
+.lanesc{font-size:clamp(18px,1.6vw,22px)!important;color:#fff!important}.lanesc b{font:900 1.6em Nunito,sans-serif;color:#8ea3ff;font-variant-numeric:tabular-nums}
+.sdots{position:absolute;right:max(2vw,14px);top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:16px}
+.sdots button{width:14px;height:14px;border-radius:50%;border:2px solid rgba(142,163,255,.75);background:transparent;padding:0;cursor:pointer;position:relative;transition:background .25s,box-shadow .25s}
+.sdots button::before{content:"";position:absolute;inset:-11px}
+.sdots button[aria-current=step]{background:#5B7BFF;border-color:#5B7BFF;box-shadow:0 0 12px #5B7BFF}
+.skip{position:absolute;right:max(2vw,14px);bottom:22px;z-index:3;color:#dfe4ff;font:600 14px 'DM Sans',sans-serif;text-decoration:none;padding:9px 16px;border:1px solid rgba(142,163,255,.45);border-radius:999px;background:rgba(5,6,26,.55)}
+.skip:hover{border-color:#fff}
+.s2d{display:block;width:100%;height:100%}
+@media(max-width:760px){.sfade{background:linear-gradient(0deg,rgba(5,6,26,.96) 0%,rgba(5,6,26,.75) 40%,rgba(5,6,26,0) 64%)}
+  .sp{left:20px;right:46px;width:auto;top:auto;bottom:74px;transform:none}.sp h2{font-size:clamp(28px,8.4vw,40px)}.sp p{font-size:15px}.cnts{gap:16px}.cnts b{font-size:32px}
+  .skip{bottom:16px;right:auto;left:20px;padding:7px 14px}.sdots{gap:14px}}
+/* reduced motion or no GSAP: the stages are plain stacked sections */
+.rm .spin{height:auto;overflow:visible}
+.rm .scv{position:relative;height:62vh;min-height:340px}
+.rm .sfade,.rm .sdots{display:none}
+.rm .spanels{position:static}
+.rm .sp{position:static;transform:none;width:auto;max-width:760px;margin:0 auto;padding:48px max(5vw,20px) 8px;opacity:1;visibility:visible}
+.rm .skip{position:static;display:inline-block;margin:24px 0 48px max(5vw,20px)}
+/* planner section */
+#planner{position:relative;scroll-margin-top:var(--bb)}
+.top{background:linear-gradient(180deg,rgba(24,63,246,.14),rgba(5,6,26,0));padding-top:28px}
+.top .ptitle:focus{outline:none}
+.top .ptitle{font:900 clamp(28px,3.4vw,42px)/1.05 Nunito,'DM Sans',sans-serif;letter-spacing:-.02em;margin:0}
+.hud .msg,.views button{background:rgba(8,10,34,.82)}
+.views button{border-color:#2c3470}
+.shp{background:rgba(8,10,34,.92);border-color:#2c3470}
+.hudbtn{background:#141a4a;border-color:#3a4590}
+/* bottle card and fill counter in the 3D view */
+.pcard{position:absolute;z-index:4;left:16px;top:16px;width:236px;padding:14px 16px 12px;border-radius:16px;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3);animation:pcIn .3s cubic-bezier(.2,.8,.2,1.1)}
+.pcard[hidden]{display:none}
+@keyframes pcIn{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:none}}
+.pck{font:700 11px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b4c2ff}
+.pcn{font:800 19px/1.2 Nunito,sans-serif;margin:2px 28px 8px 0}
+.pcard dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:0 0 10px;font-size:14px}
+.pcard dt{color:#d0d6f5}.pcard dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.pcx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:17px;line-height:1;cursor:pointer}
+@media(max-width:700px){.pcard{left:12px!important;right:12px;top:auto!important;bottom:70px;width:auto}}
+.fillbar{position:absolute;z-index:4;top:12px;left:12px;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(8,10,34,.85);border:1px solid rgba(91,123,255,.5);color:#fff;font:600 14px 'DM Sans',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.fillbar[hidden]{display:none}
+.fillbar b{font-variant-numeric:tabular-nums;color:#8ea3ff}
+.fillbar .hudbtn{margin:0;border-radius:999px;padding:5px 12px;background:#183FF6;border-color:#183FF6}
+/* footer */
+.talk{position:relative;overflow:hidden;text-align:center;padding:110px 20px 56px;border-top:1px solid var(--line)}
+.tglow{position:absolute;left:50%;top:58%;width:min(900px,150vw);aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgba(24,63,246,.42),transparent 70%);pointer-events:none}
+.talk>*:not(.tglow){position:relative}
+.talk .bmark{width:66px;height:66px;margin-bottom:18px;box-shadow:0 0 40px rgba(24,63,246,.6)}
+.talk h2{font:900 clamp(38px,6vw,72px)/1.05 Nunito,sans-serif;margin:0 0 12px;color:#fff}
+.talk p{color:#c3c9ee;max-width:46ch;margin:0 auto 24px}
+.tacts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.talk .foot{margin:56px 0 0;font-size:13px;color:#8a92c4}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}.parts{display:none}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div><h1>Vending shelf planner</h1>
+<a class="skiplink" href="#planner">Skip to the planner</a>
+<header class="bbar" id="bbar">
+  <a class="brand" href="#top" aria-label="bright.blue: back to the top"><span class="bmark"><img src="assets/logo-mark-white.png" alt="" width="904" height="744"></span><span class="wm">bright.blue</span></a>
+  <a class="pill" href="#talk">Let's Talk</a>
+</header>
+<div class="sbar" id="sbar" aria-hidden="true"></div>
+
+<section class="hero" id="top" aria-labelledby="htitle">
+  <div id="sentinel" aria-hidden="true"></div>
+  <div class="hglow" data-par="30" aria-hidden="true"></div>
+  <div class="parts" aria-hidden="true"></div>
+  <div class="hin">
+    <div class="hlogo"><span class="hcirc"><img class="hmark" src="assets/logo-mark-white.png" alt="bright.blue logo mark" width="904" height="744"></span><span class="hwm" aria-hidden="true">bright.blue</span></div>
+    <h1 class="htitle" id="htitle"><span class="w"><span style="--i:0">Plan</span></span> <span class="w"><span style="--i:1">every</span></span> <span class="w"><span style="--i:2">shelf.</span></span> <span class="w"><span style="--i:3">Fill</span></span> <span class="w"><span class="grad" style="--i:4">every lane.</span></span></h1>
+    <p class="hsub">A free 3D planner for vending machines. Measure the rails, put every shelf in the right hole, fill the lanes and print the data sheet.</p>
+    <a class="down" href="#story" aria-label="Scroll down to the machine"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <div class="why">
+    <h2 class="whyh reveal">Why use it</h2>
+    <div class="wgrid">
+      <article class="wcard reveal" style="--d:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><h3>Faster layouts</h3><p>List your drinks and get every shelf hole in seconds, not an afternoon with a tape measure.</p></article>
+      <article class="wcard reveal" style="--d:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M4 6h4M4 10h3M4 14h4M4 18h3M12 7h8M12 12h8M12 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><h3>Exact slot maths</h3><p>54 holes over a 112 cm rail. Each gap is the tallest drink + 1 cm + space above + 1 cm, never less than the 11 cm pusher.</p></article>
+      <article class="wcard reveal" style="--d:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM15 2v5h5M9 12h8M9 16h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><h3>Ready data sheet</h3><p>Holes, lanes and products for every shelf, ready to print, save as PDF or open in Excel.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="story" aria-label="How the planner works">
+  <div class="spin" id="spin">
+    <div class="scv"><canvas id="storyc" aria-hidden="true"></canvas></div>
+    <div class="sfade" aria-hidden="true"></div>
+    <div class="spanels">
+      <article class="sp" data-s="0"><p class="kick">01 · Meet it</p><h2 class="words reveal">Your machine, true to scale.</h2><p>Every rail, hole, shelf and drink is drawn at its real size, in centimetres.</p></article>
+      <article class="sp" data-s="1"><p class="kick">02 · Measure</p><h2 class="words">One rail. Every hole counted.</h2>
+        <div class="cnts"><div><b data-c="rail">0</b><span>cm rail</span></div><div><b data-c="slots">0</b><span>slots</span></div><div><b data-c="step">0.00</b><span>cm hole to hole</span></div></div></article>
+      <article class="sp" data-s="2"><p class="kick">03 · Pick</p><h2 class="words">Every shelf in the right hole.</h2><p>Gap = tallest drink + 1 cm + space above + 1 cm, never less than the 11 cm pusher, rounded up to whole holes.</p></article>
+      <article class="sp" data-s="3"><p class="kick">04 · Fill</p><h2 class="words">Tallest at the bottom, lane by lane.</h2><p class="lanesc">Lanes filled <b data-c="lanes">0</b> / <b data-c="lanesT">0</b></p></article>
+      <article class="sp" data-s="4"><p class="kick">05 · Ready</p><h2 class="words">Your data sheet is ready.</h2><p>Open the planner, add your machine and print the holes, lanes and products for every shelf.</p><a class="pill" href="#planner">Open the planner</a></article>
+    </div>
+    <nav class="sdots" aria-label="Story stages">
+      <button type="button" aria-label="Stage 1: meet the machine" aria-current="step"></button><button type="button" aria-label="Stage 2: measure"></button><button type="button" aria-label="Stage 3: pick the holes"></button><button type="button" aria-label="Stage 4: fill the lanes"></button><button type="button" aria-label="Stage 5: ready"></button>
+    </nav>
+    <a class="skip" href="#planner">Skip intro ↓</a>
+  </div>
+</section>
+
+<section id="planner" aria-label="Vending shelf planner">
+<header class="top reveal">
+  <div><h2 class="ptitle">Vending shelf planner</h2>
   <p>Pusher and spiral shelves · heights in cm · <span id="railsum">54 slots over a 112 cm rail</span></p></div>
   <div class="hbar"><b id="mname"></b><button type="button" class="btn" id="allm" hidden>← All machines</button></div>
 </header>
@@ -185,12 +359,14 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div id="dbuild" class="wiz" hidden></div>
 </section>
 
-<div id="planner" hidden>
+<div id="planbody" hidden>
 
 <main class="wrap">
   <section class="stage" aria-label="3D view of the machine">
     <div id="three"><div class="loading" id="loading">Loading the 3D machine…</div></div>
     <div class="shp" id="shp" role="region" aria-label="Selected shelf" hidden></div>
+    <div class="pcard" id="pcard" role="dialog" aria-label="Product details" hidden></div>
+    <div class="fillbar" id="fillbar" role="status" hidden>Lanes filled <b id="fillx">0</b> / <b id="filly">0</b> <button type="button" class="hudbtn" id="fillskip">Skip animation</button></div>
     <div class="hud">
       <label class="msg railsbox" id="railsbox" hidden>Pusher rails <input id="railslots" value="5, 25, 35, 45" inputmode="numeric"> Pushers on slot <input id="pushslots" value="5" inputmode="numeric" class="short"> Spiral rails <input id="spiralslots" value="15" inputmode="numeric" class="short"> Spirals on slot <input id="spshelfslots" value="15" inputmode="numeric" class="short"></label>
       <div class="msg" id="hudmsg">Tap a shelf to pull it out · drag to turn · scroll to zoom</div>
@@ -296,7 +472,6 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   </section>
 </main>
 
-<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shhead" hidden></div>
 <section class="below">
   <div>
     <h2 id="lhead" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Machine now <button type="button" class="btn" id="lsheet" style="min-height:32px;font-size:14px">Final data sheet</button></h2>
@@ -309,6 +484,18 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   </div>
 </section>
 </div>
+</section>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shhead" hidden></div>
+
+<footer class="talk" id="talk">
+  <div class="tglow" data-par="-25" aria-hidden="true"></div>
+  <span class="bmark"><img src="assets/logo-mark-white.png" alt="bright.blue logo mark" width="904" height="744"></span>
+  <h2 class="words reveal">Let's talk</h2>
+  <p class="reveal" style="--d:1">Want this planner set up for your machines, or a feature added? bright.blue builds it.</p>
+  <div class="tacts reveal" style="--d:2"><a class="pill" href="#planner">Open the planner</a><button type="button" class="pill ghost" id="talkchat">Ask the helper</button></div>
+  <p class="foot">© <span id="yr">2026</span> bright.blue · Vending Shelf Planner</p>
+</footer>
 
 <button type="button" class="fab" id="chatfab" aria-expanded="false" aria-controls="chatbox">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg>
@@ -334,8 +521,9 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
         <div class="actions"><button type="button" class="btn" id="askclear">New chat</button></div>
 </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<!-- Three.js r128 + OrbitControls load after the hero has painted (see boot() below) -->
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -345,6 +533,13 @@ let curM=null;
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(curM&&(k==='vsp2-p'||k==='vsp2-l'))syncM()};
 const f1=x=>String(Math.round(x*10)/10);
 const inch=x=>(x/2.54).toFixed(1);
+/* ---------- effects: turn these down to make the page calmer (none of them change any number) ----------
+   pinDesktop / pinMobile: how many screens the scroll story lasts · particles: dots in the hero
+   shadows: soft 3D shadows (always off on low-power devices) · glass: glass front on the machine
+   fillSpeed: 1 = normal, 2 = twice as fast, 0 = no fill animation · storyBottles: bottles per lane in the story */
+const FX={pinDesktop:4,pinMobile:2.5,particles:28,shadows:true,glass:true,fillSpeed:1,storyBottles:4};
+const LOW=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+const SEG=LOW?14:28;
 
 const DEF={rail:112,slots:54,holeH:1.1,support:4.8,sink:3.8,space:1.5,pusher:11,lift:1,lanes:9,laneW:6.7,laneDepth:45,owned:6,minSlot:3,fromTop:false};
 const FIELDS=[['rail','Rail length cm'],['slots','Number of slots'],['holeH','Hole height cm (rail sits under the hole)'],['support','Support rail height cm'],['sink','Shelf floor below rail top cm'],['space','Space above drink cm'],['pusher','Pusher height cm'],['lift','Drink stands above shelf floor cm'],['lanes','Lanes per shelf'],['laneW','Lane width cm'],['laneDepth','Lane depth cm (front to back)'],['owned','Shelves you have'],['minSlot','Lowest usable slot']];
@@ -450,7 +645,7 @@ const mats={};
 const mat=(c,o={})=>{const key=c+JSON.stringify(o);return mats[key]||(mats[key]=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.6,metalness:o.m??.1,transparent:!!o.op,opacity:o.op??1,emissive:o.e||'#000',depthWrite:o.op?false:true}))};
 const box=(w,h,d,m,x,y,z)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y,z);return g};
 function sprite(text,{color='#ffffff',bg=null,size=40,scale=.075}={}){
-  const c=document.createElement('canvas');const x=c.getContext('2d');const font=`700 ${size}px Inter, sans-serif`;x.font=font;
+  const c=document.createElement('canvas');const x=c.getContext('2d');const font=`700 ${size}px "DM Sans", sans-serif`;x.font=font;
   const w=Math.ceil(x.measureText(text).width)+24;c.width=w;c.height=size+18;x.font=font;
   if(bg){x.fillStyle=bg;x.fillRect(0,0,w,c.height)}
   x.fillStyle=color;x.textBaseline='middle';x.fillText(text,12,c.height/2+1);
@@ -461,13 +656,19 @@ function clear(g){while(g.children.length){const o=g.children.pop();o.traverse(n
 function initThree(){
   if(!window.THREE){$('#loading').textContent='The 3D view could not load. The planner below still works.';return}
   $('#loading').remove();
-  R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(R.domElement);
+  R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,LOW?1.5:2));host.appendChild(R.domElement);
+  if(FX.shadows&&!LOW){R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap}
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(34,1,1,3000);
   scene.add(new THREE.HemisphereLight('#ffffff','#2a2a2a',.75));
   const d1=new THREE.DirectionalLight('#ffffff',.85);d1.position.set(80,220,180);scene.add(d1);
+  if(R.shadowMap.enabled){d1.castShadow=true;d1.shadow.mapSize.set(1024,1024);const sc=d1.shadow.camera;sc.left=-120;sc.right=120;sc.top=140;sc.bottom=-140;sc.near=40;sc.far=700;d1.shadow.bias=-.0008;d1.shadow.radius=3}
+  {const bl=new THREE.PointLight('#5B7BFF',.7,420);bl.position.set(150,130,90);scene.add(bl)}
   const d2=new THREE.DirectionalLight('#dfe8ff',.35);d2.position.set(-150,80,-60);scene.add(d2);
   cab=new THREE.Group();shelvesG=new THREE.Group();prevG=new THREE.Group();scene.add(cab,shelvesG,prevG);
   ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=20;ctl.maxDistance=520;ctl.maxPolarAngle=Math.PI*.6;
+  /* phones: an up/down swipe scrolls the page, a sideways drag turns the machine */
+  if(matchMedia('(pointer:coarse)').matches){R.domElement.style.touchAction='pan-y';
+    R.domElement.addEventListener('pointercancel',e=>{down=null;R.domElement.ownerDocument.dispatchEvent(new PointerEvent('pointerup',{pointerId:e.pointerId,pointerType:e.pointerType}))})}
   {const cy=Y0+S.rail*.55;setCam(new THREE.Vector3(-90,cy+70,460),new THREE.Vector3(0,cy-6,0),true)}view('angle');
   exitG=new THREE.Group();scene.add(exitG);
   const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(host);
@@ -475,6 +676,8 @@ function initThree(){
   const ray=new THREE.Raycaster(),pt=new THREE.Vector2();ray.camera=cam;let down=null;
   const hit=e=>{const r=R.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pt,cam);
     for(const h of ray.intersectObjects(shelvesG.children,true)){let o=h.object;while(o&&o.parent!==shelvesG)o=o.parent;if(o&&o.userData.tray)return o}return null};
+  /* a bottle, can or packet under the pointer (call after hit) */
+  const prodHit=()=>{const h=ray.intersectObjects(shelvesG.children,true)[0];let o=h&&h.object;while(o&&o!==shelvesG){if(o.userData.prod)return o;o=o.parent}return null};
   R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];camGo=null});
   R.domElement.addEventListener('wheel',()=>{camGo=null},{passive:true});
   /* tap a rail: show which hole it is */
@@ -534,10 +737,10 @@ function initThree(){
     const k=Math.min(S.slots,Math.max(1,Math.round((rh.point.y-Y0+.55)/P())));addForm(k)});
   R.domElement.addEventListener('pointerup',e=>{if(e.button>0)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;down=null;
     if(measOn)return measHit(e);
-    let g=hit(e);if(!shelvesG.visible)g=null;const rh=railHit(e);if(rh){markHole(rh);return}if(!g)return;const t=g.userData.tray;t.userData.tz=t.userData.tz?0:pullOut();
+    let g=hit(e);if(!shelvesG.visible)g=null;const rh=railHit(e);if(rh){closeCard(false);markHole(rh);return}
+    const pr=g&&prodHit();if(pr)return openCard(pr);if(!g){closeCard(true);return}closeCard(false);const t=g.userData.tray;t.userData.tz=t.userData.tz?0:pullOut();
     selShelf={sp:g.userData.kind==='spiral',k:g.userData.slot};hudMove(t.userData.tz?`Shelf at slot ${lab(g.userData.slot)} pulled out · tap it again to push it back`:'Shelf pushed back in',false)});
   R.domElement.addEventListener('pointermove',e=>{if(e.buttons)return;R.domElement.style.cursor=measOn?'crosshair':hit(e)?'pointer':''});
-  R.setAnimationLoop(tick);
 }
 const pullOut=()=>Math.round((D-12)*.62);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -576,7 +779,7 @@ function tick(){
   panelOffset();const kx=reduce?1:Math.min(1,dt*6);vo.x+=(voT.x-vo.x)*kx;vo.y+=(voT.y-vo.y)*kx;
   const zOld=cam.zoom;cam.zoom+=(voT.z-cam.zoom)*kx;if(Math.abs(cam.zoom-voT.z)<.002)cam.zoom=voT.z;
   const w=host.clientWidth,h=host.clientHeight;if(Math.abs(vo.x)+Math.abs(vo.y)>.5&&w&&h)cam.setViewOffset(w,h,vo.x,vo.y,w,h);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();else if(cam.zoom!==zOld)cam.updateProjectionMatrix();
-  ctl.update();R.render(scene,cam);
+  fxTick(dt);ctl.update();R.render(scene,cam);
 }
 function view(v,now){
   if(!cam)return;const cy=Y0+S.rail*.55;
@@ -587,10 +790,14 @@ function view(v,now){
 }
 function buildCab(){
   if(!R)return;clear(cab);
-  const W=IW(),H=Y0+S.rail+16,black=mat('#161718',{r:.8}),dark=mat('#0d0d0e',{r:.9}),alu=mat('#b9bec4',{r:.35,m:.7}),red=mat('#d0142c',{r:.45,m:.15});
+  const W=IW(),H=Y0+S.rail+16,black=mat('#10122a',{r:.32,m:.45}),dark=mat('#0a0c1e',{r:.8}),alu=mat('#b9bec4',{r:.35,m:.7}),blue=mat('#183FF6',{r:.22,m:.35,e:'#0a1a6e'});
   cab.add(box(W,H,1,dark,0,H/2,-D/2));
   cab.add(box(1.2,H,D,black,-W/2-.6,H/2,0),box(1.2,H,D,black,W/2+.6,H/2,0));
-  cab.add(box(3,H+4,D+8,red,-W/2-3,H/2,0));
+  /* brand-blue glossy side panel with the white logo mark (on the side the Angle and Side views look at), glass front, soft floor shadow */
+  cab.add(box(3,H+4,D+8,black,-W/2-3,H/2,0),box(3,H+4,D+8,blue,W/2+3,H/2,0));
+  cab.add(logoPlane(Math.min(D*.62,H*.4),W/2+4.56,H*.62,0,Math.PI/2),floorShadow(W+70,D+70));
+  if(R.shadowMap.enabled){const f=new THREE.Mesh(new THREE.PlaneGeometry(W+160,D+160),new THREE.ShadowMaterial({opacity:.35}));f.rotation.x=-Math.PI/2;f.position.y=.1;f.receiveShadow=true;cab.add(f)}
+  cab.userData.glass=null;if(FX.glass){const gl=glassPane(W+3,H-Y0-1,0,(Y0+H)/2,D/2+4.2);cab.add(gl);cab.userData.glass=gl}
   cab.add(box(W+12,3,D+8,black,0,H+1.5,0),box(W+12,Y0,D+8,black,0,Y0/2,0));
   cab.add(box(W-4,6,10,mat('#222',{r:.7}),0,Y0+3,D/2-6));
   [[-W/2-1.5,H/2,D/2+3,2,H,2],[W/2+1.5,H/2,D/2+3,2,H,2],[0,H+.5,D/2+3,W+5,2,2],[0,Y0-.5,D/2+3,W+5,2,2]].forEach(([x,y,z,w,h,d])=>cab.add(box(w,h,d,alu,x,y,z)));
@@ -616,7 +823,7 @@ const lblCache={};
 function laneLabels(row,n=S.lanes){
   const key=row+'-'+n+'-'+S.lanes;if(lblCache[key])return lblCache[key];
   const c=document.createElement('canvas'),cw=Math.round(S.lanes*S.laneW*16),ch=24;c.width=cw;c.height=ch;const x=c.getContext('2d');
-  x.fillStyle='#121314';x.fillRect(0,0,cw,ch);x.font='700 14px Inter, sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#121314';x.fillRect(0,0,cw,ch);x.font='700 14px "DM Sans", sans-serif';x.textAlign='center';x.textBaseline='middle';
   for(let l=0;l<n;l++){const cx=(l+.5)*cw/n;x.fillStyle='#f2f2f2';x.fillRect(cx-17,4,34,16);x.fillStyle='#111';x.fillText(`${row}${String(l+1).padStart(2,'0')}`,cx,12.5)}
   const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return lblCache[key]=new THREE.MeshBasicMaterial({map:t});
 }
@@ -634,7 +841,7 @@ const STY=[[/zero|max\b/i,{label:'#151515',text:'#e4002b',liq:'#2a1207',cap:'#15
 const BAR=/kit ?kat|snickers|mars|twix|bounty|galaxy|dairy milk|cadbury|wispa|\bbar\b|choc/i;
 function prodStyle(name,fb){for(const [rx,st] of STY)if(rx.test(name))return {liq:'#3a2414',cap:st.label,...st};return {label:fb,text:'#ffffff',liq:'#3a2414',cap:fb}}
 const texC={},protoC={};
-function fitFont(x,t,maxW,size){let z=size;do{x.font=`800 ${z}px Inter, Arial, sans-serif`;z-=2}while(x.measureText(t).width>maxW&&z>12)}
+function fitFont(x,t,maxW,size){let z=size;do{x.font=`800 ${z}px "DM Sans", Arial, sans-serif`;z-=2}while(x.measureText(t).width>maxW&&z>12)}
 /* the label is the product's own name on its colour, with a light ribbon, never a copied logo */
 function labelTex(name,st,kind){const key=kind+'|'+name+'|'+st.label;if(texC[key])return texC[key];
   const c=document.createElement('canvas'),x=c.getContext('2d'),wrap=kind==='wrap',W=c.width=wrap?512:256,H=c.height=wrap?192:320;
@@ -645,7 +852,7 @@ function labelTex(name,st,kind){const key=kind+'|'+name+'|'+st.label;if(texC[key
   const t=name.replace(/\s*\d+(\.\d+)?\s*(ml|l|g)\b.*$/i,'').trim()||name,sz=(name.match(/\d+(\.\d+)?\s*(ml|l|g)\b/i)||[''])[0];
   x.fillStyle=st.text;x.textAlign='center';x.textBaseline='middle';
   if(kind==='bar'){x.save();x.translate(W/2,H/2);x.rotate(-Math.PI/2);fitFont(x,t,H*.86,64);x.fillText(t,0,0);x.restore()}
-  else if(wrap){fitFont(x,t,W*.36,78);x.fillText(t,W/2,H*.42);if(sz){x.font='700 26px Inter, Arial, sans-serif';x.fillText(sz,W/2,H*.62)}}
+  else if(wrap){fitFont(x,t,W*.36,78);x.fillText(t,W/2,H*.42);if(sz){x.font='700 26px "DM Sans", Arial, sans-serif';x.fillText(sz,W/2,H*.62)}}
   else{fitFont(x,t,W*.84,60);x.fillText(t,W/2,H*.24);
     x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.ellipse(W/2,H*.7,W*.32,H*.16,0,0,Math.PI*2);x.fill();
     x.fillStyle='#f2b631';[[-.12,-.02],[.06,-.05],[.16,.04],[-.02,.06],[-.18,.07]].forEach(([a,b])=>{x.beginPath();x.ellipse(W/2+a*W,H*.7+b*H,W*.07,H*.035,a*3,0,Math.PI*2);x.fill()})}
@@ -657,18 +864,19 @@ function drinkProto(it,dia){const r=dia/2,h=Math.max(4,it.h),key=`d|${it.name}|$
   const st=prodStyle(it.name,it.color||colorOf(it.name)),g=new THREE.Group(),bottle=h>17.5||/bottle|water/i.test(it.name)&&h>14;
   const labM=new THREE.MeshStandardMaterial({map:labelTex(it.name,st,'wrap'),roughness:bottle?.45:.3,metalness:bottle?0:.45});
   if(!bottle){const al=mat('#cfd3d8',{r:.28,m:.85});
-    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0,.05),V2(r*.72,0),V2(r*.93,.18),V2(r,.75),V2(r,h-1.25),V2(r*.84,h-.3),V2(r*.86,h-.05),V2(r*.8,h),V2(r*.74,h-.12),V2(0,h-.12)],28),al));
-    const lh=Math.max(.5,h-2.1),lb=new THREE.Mesh(new THREE.CylinderGeometry(r*1.006,r*1.006,lh,28,1,true,Math.PI,Math.PI*2),labM);lb.position.y=.8+lh/2;g.add(lb);
+    g.add(new THREE.Mesh(new THREE.LatheGeometry([V2(0,.05),V2(r*.72,0),V2(r*.93,.18),V2(r,.75),V2(r,h-1.25),V2(r*.84,h-.3),V2(r*.86,h-.05),V2(r*.8,h),V2(r*.74,h-.12),V2(0,h-.12)],SEG),al));
+    const lh=Math.max(.5,h-2.1),lb=new THREE.Mesh(new THREE.CylinderGeometry(r*1.006,r*1.006,lh,SEG,1,true,Math.PI,Math.PI*2),labM);lb.position.y=.8+lh/2;g.add(lb);
     g.add(box(r*.45,.12,r*.75,al,0,h-.06,r*.12))}
   else{const H=h*.92,pr=[[0,.25],[.55,0],[.86,.02],[1,.07],[1,.62],[.94,.67],[.7,.76],[.47,.84],[.36,.88],[.35,1]];
-    g.add(new THREE.Mesh(new THREE.LatheGeometry(pr.map(([a,b])=>V2(a*r,b*H)),28),PET()));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pr.map(([a,b])=>V2(a*r,b*H)),SEG),PET()));
     const lq=st.liq?new THREE.MeshStandardMaterial({color:st.liq,roughness:.25,transparent:true,opacity:.9}):new THREE.MeshStandardMaterial({color:'#cfe9f7',roughness:.1,transparent:true,opacity:.22,depthWrite:false});
     const lp=pr.filter(([a,b])=>b<=.77).map(([a,b])=>V2(a*r*.95,Math.max(.1,b*H)));lp.push(V2(.6*r*.95,.79*H),V2(0,.79*H));
     g.add(new THREE.Mesh(new THREE.LatheGeometry(lp,24),lq));
-    const lb=new THREE.Mesh(new THREE.CylinderGeometry(r*1.012,r*1.012,H*.27,28,1,true,Math.PI,Math.PI*2),labM);lb.position.y=H*.44;g.add(lb);
+    const lb=new THREE.Mesh(new THREE.CylinderGeometry(r*1.012,r*1.012,H*.27,SEG,1,true,Math.PI,Math.PI*2),labM);lb.position.y=H*.44;g.add(lb);
     const cm=mat(st.cap,{r:.45});
     const capM=new THREE.Mesh(new THREE.CylinderGeometry(r*.4,r*.4,h*.075,20),cm);capM.position.y=H+h*.037;g.add(capM);
     const ring=new THREE.Mesh(new THREE.CylinderGeometry(r*.48,r*.48,H*.014,20),PET());ring.position.y=H*.91;g.add(ring)}
+  if(R&&R.shadowMap.enabled)g.traverse(m=>{if(m.isMesh)m.castShadow=true});
   return protoC[key]=g}
 function snackProto(it,w,ph){const key=`s|${it.name}|${ph}|${w}`;if(protoC[key])return protoC[key];
   const st=prodStyle(it.name,it.color||colorOf(it.name)),bar=BAR.test(it.name),t=bar?1.1:2;
@@ -683,11 +891,13 @@ function snackProto(it,w,ph){const key=`s|${it.name}|${ph}|${w}`;if(protoC[key])
 function shelfMesh(sh,hl){
   const g=new THREE.Group();const TW=S.lanes*S.laneW,TD=D-12,front=TD/2,dia=S.laneW-.35,r=dia/2;
   const trayM=mat('#1c1d1f',{r:.7}),alu=mat(hl?'#ff2b4f':'#121314',{r:.5,m:.3,e:hl?'#5a0010':'#000'});
-  g.add(box(TW+1,1,TD,trayM,0,LF-.5,0));
+  {const fl=box(TW+1,1,TD,trayM,0,LF-.5,0);fl.receiveShadow=true;g.add(fl)}
   /* shelf sides and front reach down to 0.5 cm above the bottom of the support rail (machine photo) */
   const TB=LF+S.sink-S.support+SHELF_UP,th=LF+1.5-TB;
   for(const sx of [-1,1])g.add(box(.6,th,TD,trayM,sx*(TW/2+.8),TB+th/2,0));
   g.add(box(TW+3,th,1.2,alu,0,TB+th/2,front+1));
+  /* LED strip under the front edge lights the shelf below */
+  g.add(box(TW,.3,.9,mats.led||(mats.led=new THREE.MeshBasicMaterial({color:'#dfe8ff'})),0,TB-.15,front-.3));
   if(sh.row){const lp=new THREE.Mesh(new THREE.PlaneGeometry(TW,1.5),laneLabels(sh.row));lp.position.set(0,TB+th*.4,front+1.62);g.add(lp)}
   /* lane dividers: long dark walls front to back, like the machine */
   const divM=mat('#2a2c30',{r:.55,m:.2});
@@ -708,7 +918,7 @@ function shelfMesh(sh,hl){
     const col=it.color||colorOf(it.name);let left=it.qty??it.lanes*cap;
     for(let k=0;k<it.lanes;k++,lane++){const cnt=Math.max(0,Math.min(cap,left));left-=cnt;
       const x=-TW/2+(lane+.5)*S.laneW,proto=drinkProto({...it,color:col},dia),items=[];
-      for(let j=0;j<cnt;j++){const o=proto.clone();o.position.set(x,L0,zs(j));g.add(o);items.push(o)}
+      for(let j=0;j<cnt;j++){const o=proto.clone();o.position.set(x,L0,zs(j));o.userData.prod={name:it.name,h:it.h,lanes:it.lanes,slot:sh.slot,kind:'pusher'};g.add(o);items.push(o)}
       const pzF=front-cnt*dia-.9;
       lanes.push({x,items,zs,step:dia,r,zOut:front+r+10,hy:L0+Math.min(it.h*.45,9),pusher:pusher(x,pzF),pz0:front-1.2,pzF});
     }
@@ -776,7 +986,7 @@ function spiralMesh(sh){
   let lane=0;const lanes=[],zs=j=>front-1.5-(j+.5)*pitch;
   for(const it of sh.items){let left=it.qty;const ph=Math.min(it.h,SP_WALL+6),proto=snackProto(it,LW*.8,ph);
     for(let k=0;k<it.lanes;k++,lane++){const x=-TW/2+(lane+.5)*LW;spiral(x);const n=Math.min(SP_CAP,left,turns-1);left-=n;const items=[];
-      for(let j=0;j<n;j++){const o=proto.clone();o.position.set(x,f,zs(j));g.add(o);items.push(o)}
+      for(let j=0;j<n;j++){const o=proto.clone();o.position.set(x,f,zs(j));o.userData.prod={name:it.name,h:it.h,lanes:it.lanes,slot:sh.slot,kind:'spiral'};g.add(o);items.push(o)}
       lanes.push({x,items,zs,step:pitch,r:1,zOut:front+5,hy:f+ph*.5,coil:coils[coils.length-1]})}}
   for(;lane<NL;lane++)spiral(-TW/2+(lane+.5)*LW);
   const tag=sprite(`slot ${lab(sh.slot)} · spiral`,{color:'#fff',bg:'#2a2b2e',size:30,scale:.06});tag.position.set(TW/2+9,f,front+2);g.add(tag);
@@ -814,7 +1024,7 @@ function buildRails(){
     (warns.length?`<br><b style="color:#ffb020">${warns.length===1?'1 problem':warns.length+' problems'} (orange labels):</b><br>${warns.join('<br>')}`:(its.length>1?'<br><b style="color:#6fdc8c">All gaps OK.</b>':''));
 }
 function buildShelves(fromMap,spFrom){
-  if(!R)return;clearMeas();const old={},outz={},oz={},key=(sp,k)=>(sp?'s':'p')+k;
+  if(!R)return;stopFill();closeCard(false);clearMeas();const old={},outz={},oz={},key=(sp,k)=>(sp?'s':'p')+k;
   shelvesG.children.forEach(g=>{const kk=key(g.userData.kind==='spiral',g.userData.slot);old[kk]=g.position.y;if(g.userData.tray){outz[kk]=g.userData.tray.userData.tz;oz[kk]=g.userData.tray.position.z}});
   const P1=layout?layout.shelves:[],S1=spirals||[];
   const want=new Set([...P1.map(x=>key(false,x.slot)),...S1.map(x=>key(true,x.slot))]),gone=new Set([...Object.values(fromMap||{}).map(k=>key(false,k)),...Object.values(spFrom||{}).map(k=>key(true,k))]);
@@ -960,7 +1170,7 @@ let selShelf=null,optOpen=true;
 function showStage(){const st=$('.stage'),r=st.getBoundingClientRect(),vh=innerHeight;
   if(r.top>=-4&&r.bottom<=vh+4||r.top<vh*.35&&r.bottom>vh*.65)return;
   /* scroll to the top of the 3D view (it is sticky, so go by the block it sits in); jump if smooth scrolling doesn't run */
-  const y=Math.max(0,scrollY+$('main.wrap').getBoundingClientRect().top),y0=scrollY;scrollTo({top:y,behavior:reduce?'auto':'smooth'});
+  const y=Math.max(0,scrollY+$('main.wrap').getBoundingClientRect().top-barH()),y0=scrollY;scrollTo({top:y,behavior:reduce?'auto':'smooth'});
   setTimeout(()=>{if(Math.abs(scrollY-y0)<2&&Math.abs(scrollY-y)>2)scrollTo(0,y)},700)}
 function showPanel(html){const el=$('#shp');el.innerHTML=`<button type="button" class="shx" data-shx="1" aria-label="Close panel">×</button>`+html;el.hidden=false;$('.stage').classList.add('pon')}
 function closePanel(msg){$('#shp').hidden=true;$('.stage').classList.remove('pon');$('#shp').innerHTML='';selShelf=null;$('#hudmsg').textContent=msg||'Tap a shelf to pull it out · tap or right-click a hole to add a shelf'}
@@ -1059,7 +1269,7 @@ $('#padd').addEventListener('click',()=>{products.push({name:'New drink',h:20,qt
 $('#pclear').addEventListener('click',()=>{products=[];save('vsp2-p',products);renderProducts()});
 $('#ppasteadd').addEventListener('click',()=>{$('#ppaste').value.split('\n').forEach(line=>{const [n,h,l]=line.split(/[,\t;]/).map(s=>s.trim());if(n&&+h>0)products.push({name:n,h:+h,qty:Math.max(1,Math.round(+l||per())),color:PAL[products.length%PAL.length]})});$('#ppaste').value='';save('vsp2-p',products);renderProducts()});
 $('#prun').addEventListener('click',()=>{let cur=null;if(mode==='fixed'){cur=$('#cur').value.split(/[^0-9]+/).filter(Boolean).map(n=>unlab(+n));if(!cur.length){$('#fres').innerHTML='<p class="warn">Enter the slots your shelves are in now.</p>';return}}
-  lastPlan=plan(products,cur);renderPlan(lastPlan);
+  lastPlan=plan(products,cur);renderPlan(lastPlan);if(!cur)fillPreview(lastPlan);
   if(cur&&R){layout={shelves:cur.sort((a,b)=>a-b).map(s=>{const m=lastPlan.shelves.find(x=>x.from===s);return {slot:s,items:m?m.items.map(i=>({...i})):[],hl:false}})};buildShelves();renderLayout();$('#hudmsg').textContent='Showing the shelves as they are now. Press “Set up machine like this” to see the moves.'}
 });
 $('#fres').addEventListener('click',e=>{if(e.target.id==='papply'&&lastPlan)applyPlan(lastPlan)});
@@ -1198,7 +1408,7 @@ fabEl.addEventListener('click',openChat);$('#chatclose').addEventListener('click
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!boxEl.hidden)closeChat()});
 say(HELP);
 
-function refresh(){$("#railsum").textContent=`${S.slots} slots over a ${f1(S.rail)} cm rail`;renderSpecs();renderNext();renderProducts();renderLayout();if(R){buildCab();buildShelves();buildRails()}if(lastPlan)$('#fres').innerHTML=''}
+function refresh(){if(scene){const lg=scene.getObjectByName('leftovers');if(lg)clear(lg)}$("#railsum").textContent=`${S.slots} slots over a ${f1(S.rail)} cm rail`;renderSpecs();renderNext();renderProducts();renderLayout();if(R){buildCab();buildShelves();buildRails()}if(lastPlan)$('#fres').innerHTML=''}
 
 /* ---------- machines: a dashboard of machines, each set up by a few questions ---------- */
 /* ---------- Pick a hole: the user places a shelf ---------- */
@@ -1335,7 +1545,7 @@ let machines=load('vsp-m',[]);
 /* ---------- Build a machine: the user lists the shelves bottom to top, the app finds every hole ---------- */
 let bd=null;
 function startBuild(m){bd=m&&m.build?{id:m.id,name:m.name,holes:m.holes||S.slots,pack:!!m.build.pack,rows:JSON.parse(JSON.stringify(m.build.rows))}:{id:Date.now().toString(36),name:`Machine ${nextNo()}`,holes:S.slots,pack:false,rows:[{type:'pusher',name:'',h:0},{type:'pusher',name:'',h:0},{type:'spiral',name:'',h:0}]};
-  $('#dlist').hidden=true;$('#dsetup').hidden=true;$('#dbuild').hidden=false;renderBuild();window.scrollTo(0,0)}
+  $('#dlist').hidden=true;$('#dsetup').hidden=true;$('#dbuild').hidden=false;renderBuild();toPlanner()}
 /* stack the shelves from the lowest hole up, each at its smallest gap, then share the spare holes out */
 function buildCalc(b){
   if(!b.rows.length)return {err:'Add at least one shelf.'};
@@ -1404,7 +1614,7 @@ const itemsSum=(a,w)=>a.length?a.map(i=>`${esc(i.name)} ${f1(i.h)} cm × ${i.qty
 let delAsk=null;  /* id of the machine whose Delete was pressed, asked in its card (browser pop-ups are blocked inside the artifact) */
 function renderDash(){
   spirals=null;spUnfit=[];
-  $('#dash').hidden=false;$('#planner').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dlist').hidden=false;
+  $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dlist').hidden=false;
   $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine, answer a few questions about its shelves and products, and get the holes for every support rail. Or build one shelf by shelf, in the order you want.</p>
   <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
     <p class="sum">${m.holes||DEF.slots} holes · ${m.hasP?`${m.pushers} pusher shel${m.pushers===1?'f':'ves'}`:''}${m.hasP&&m.hasS?' · ':''}${m.hasS?`${m.spirals} spiral shel${m.spirals===1?'f':'ves'}`:''}</p>
@@ -1480,18 +1690,228 @@ function openMachine(id){const m=machines.find(x=>x.id===id);if(!m)return;curM=n
   products=m.drinks.map((x,i)=>({...x,color:PAL[i%PAL.length]}));if(m.hasP){S.owned=m.pushers;save('vsp-s6',S)}
   lastPlan=null;if(m.layout)layout=m.layout;else if(m.hasP&&products.length){lastPlan=plan(products,null);layout={shelves:lastPlan.shelves.map(s=>({slot:s.slot,items:s.items,hl:false}))}}else layout={shelves:[]};
   save('vsp2-p',products);save('vsp2-l',layout);curM=id;syncM();
-  $('#dash').hidden=true;$('#planner').hidden=false;$('#allm').hidden=false;$('#mname').textContent=m.name;
+  $('#dash').hidden=true;$('#planbody').hidden=false;$('#allm').hidden=false;$('#mname').textContent=m.name;
   $('#minfo').innerHTML=`<b style="color:var(--ink)">${esc(m.name)}</b> · ${S.slots} holes · ${m.hasP?`${m.pushers} pusher shelves`:'no pusher shelves'} · ${m.hasS?`${m.spirals} spiral shelves`:'no spiral shelves'}`+
     (m.hasS?`<br>Spiral shelves (snacks) at slot <b style="color:var(--redink)">${spirals.map(x=>lab(x.slot)).join(', ')||'none'}</b>${m.spLayout?'.':', tallest snacks on the lowest. Pusher shelves go below them.'}`+(spUnfit.length?` <span class="warn">No room for: ${spUnfit.map(i=>esc(i.name)).join(', ')}.</span>`:'')+`<br><small>${SP_CAP} packets per spiral, ${SP_LANES} spirals per shelf.</small>`:'')+` <button type="button" class="btn" id="medit" style="min-height:32px;margin-left:4px">Edit answers</button> <button type="button" class="btn main" id="msheet" style="min-height:32px;margin-left:4px">Final data sheet</button>`;
-  refresh();kOptions();if(lastPlan)renderPlan(lastPlan);window.scrollTo(0,0)}
+  refresh();kOptions();if(lastPlan)renderPlan(lastPlan);toPlanner()}
 $('#allm').addEventListener('click',()=>{curM=null;renderDash()});
-$('#minfo').addEventListener('click',e=>{if(e.target.id==='msheet')return openSheet();if(e.target.id==='medit'){const id=curM;curM=null;$('#dash').hidden=false;$('#planner').hidden=true;$('#allm').hidden=false;const m=machines.find(x=>x.id===id);if(m&&m.build)startBuild(m);else startSetup(m)}});
+$('#minfo').addEventListener('click',e=>{if(e.target.id==='msheet')return openSheet();if(e.target.id==='medit'){const id=curM;curM=null;$('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=false;const m=machines.find(x=>x.id===id);if(m&&m.build)startBuild(m);else startSetup(m)}});
+
+/* =====================================================================
+   bright.blue layer: branded 3D parts, bottle card, fill animation, scroll story, landing, boot.
+   It only draws and moves things: every number still comes from the planner code above.
+   ===================================================================== */
+const story={t:0,dirty:true,N:0};
+const clamp01=v=>v<0?0:v>1?1:v,sm=u=>u*u*(3-2*u),ease=p=>1-Math.pow(1-p,3);
+const bounce=p=>{const n=7.5625,d=2.75;if(p<1/d)return n*p*p;if(p<2/d)return n*(p-=1.5/d)*p+.75;if(p<2.5/d)return n*(p-=2.25/d)*p+.9375;return n*(p-=2.625/d)*p+.984375};
+function barH(){const b=document.getElementById('bbar');return b?b.offsetHeight:0}
+function toPlanner(){const el=document.getElementById('planner');if(el)scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+scrollY-barH())),behavior:'auto'})}
+/* shared textures: the white logo mark (file used as it is), soft glow, floor shadow, glass sheen */
+let logoT=null;
+function logoTex(){if(!logoT){logoT=new THREE.TextureLoader().load('assets/logo-mark-white.png',()=>{story.dirty=true});logoT.anisotropy=4}return logoT}
+function logoPlane(w,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*744/904),new THREE.MeshBasicMaterial({map:logoTex(),transparent:true,depthWrite:false}));m.position.set(x,y,z);m.rotation.y=ry;m.renderOrder=2;return m}
+function canvasTex(key,draw){if(texC[key])return texC[key];const c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'),256,256);return texC[key]=new THREE.CanvasTexture(c)}
+const radial=(stops)=>(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);stops.forEach(([p,c])=>g.addColorStop(p,c));x.fillStyle=g;x.fillRect(0,0,w,h)};
+const glowTex=()=>canvasTex('fx-glow',radial([[0,'rgba(120,145,255,1)'],[.35,'rgba(24,63,246,.55)'],[1,'rgba(24,63,246,0)']]));
+const shadowTex=()=>canvasTex('fx-shadow',radial([[0,'rgba(0,0,0,.75)'],[.55,'rgba(0,0,0,.35)'],[1,'rgba(0,0,0,0)']]));
+const sheenTex=()=>canvasTex('fx-sheen',(x,w,h)=>{x.fillStyle='rgba(255,255,255,.35)';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,h);
+  [[0,0],[.26,0],[.33,.85],[.4,0],[.5,0],[.54,.45],[.58,0],[1,0]].forEach(([p,a])=>g.addColorStop(p,`rgba(255,255,255,${a})`));x.fillStyle=g;x.fillRect(0,0,w,h)});
+function glassPane(w,h,x,y,z,ry=0){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({color:'#c8d6ff',map:sheenTex(),transparent:true,opacity:.22,roughness:.05,metalness:.3,depthWrite:false,side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=ry;m.userData.op=.22;m.renderOrder=3;return m}
+function floorShadow(w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:shadowTex(),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.05;return m}
+
+/* ---------- tap a bottle: the camera eases to it and a glass card shows what it is ---------- */
+let pcOpen=null,pcBack=null;
+function openCard(o){const p=o.userData.prod;if(!pcBack)pcBack={p:cam.position.clone(),t:ctl.target.clone()};pcOpen=o;
+  const w=new THREE.Vector3();o.getWorldPosition(w);w.y+=Math.min(p.h,30)*.5;
+  const d=cam.position.clone().sub(ctl.target).normalize(),dir=new THREE.Vector3(Math.max(-.5,Math.min(.5,d.x)),.18,1).normalize();
+  setCam(w.clone().add(dir.multiplyScalar(72)),w);
+  $('#pcard').innerHTML=`<button type="button" class="pcx" data-pc="x" aria-label="Close and go back">×</button><div class="pck">${p.kind==='spiral'?'Snack':'Drink'}</div><div class="pcn">${esc(p.name)}</div>
+    <dl><dt>Height</dt><dd>${f1(p.h)} cm</dd><dt>Lanes used</dt><dd>${p.lanes}</dd><dt>Hole</dt><dd>${lab(p.slot)}</dd></dl><button type="button" class="hudbtn" data-pc="pull">Pull this shelf out</button>`;
+  $('#pcard').hidden=false;$('#hudmsg').textContent=`${p.name} · hole ${lab(p.slot)} · tap empty space to go back`}
+function closeCard(back){if(!pcOpen)return;pcOpen=null;$('#pcard').hidden=true;if(back&&pcBack)setCam(pcBack.p,pcBack.t);pcBack=null}
+$('.stage').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;
+  if(b.dataset.pc==='x')return closeCard(true);
+  let g=pcOpen;while(g&&g.parent!==shelvesG)g=g.parent;closeCard(false);if(!g)return;const t=g.userData.tray;t.userData.tz=t.userData.tz?0:pullOut();
+  selShelf={sp:g.userData.kind==='spiral',k:g.userData.slot};hudMove(t.userData.tz?`Shelf at slot ${lab(g.userData.slot)} pulled out · tap it again to push it back`:'Shelf pushed back in',false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pcOpen)closeCard(true)});
+
+/* ---------- fill animation for "Work out shelves": the plan's shelves slide into their holes, then the drinks drop in ---------- */
+let fillSim=null;
+function stopFill(){if(!fillSim)return;fillSim=null;const b=document.getElementById('fillbar');if(b)b.hidden=true}
+function leftG(){let g=scene.getObjectByName('leftovers');if(!g){g=new THREE.Group();g.name='leftovers';scene.add(g)}return g}
+function fillPreview(p){
+  if(!R||railsOnly||tab==='next'||!FX.fillSpeed)return;
+  /* show the plan in 3D without saving it (the same swap renderPlan uses) */
+  const keep=layout;layout={shelves:p.shelves.map(s=>({slot:s.slot,items:s.items,hl:false}))};
+  closeCard(false);clear(shelvesG);buildShelves();layout=keep;
+  const lg=leftG();clear(lg);
+  const gs=[...shelvesG.children].sort((a,b)=>a.userData.slot-b.userData.slot),lanes=[];
+  gs.forEach(g=>{if(!reduce)g.position.y=g.userData.ty+30;
+    (g.userData.tray.userData.lanes||[]).forEach(l=>{if(!l.items.length)return;l.items.forEach(o=>{o.userData.by=o.position.y;o.visible=false});if(l.pusher)l.pusher.position.z=l.pz0;lanes.push(l)})});
+  /* leftovers drop into a tray beside the machine */
+  const un=(p.unfit||[]).filter(i=>i.h>0),left={items:[]};
+  if(un.length){const x0=IW()/2+46,tw=46,td=34,tm=mat('#141833',{r:.4,m:.4}),bm=mat('#183FF6',{r:.3,m:.3});
+    lg.add(box(tw,1.5,td,tm,x0,.75,0),box(.8,4,td,bm,x0-tw/2,2,0),box(.8,4,td,bm,x0+tw/2,2,0),box(tw,4,.8,bm,x0,2,td/2),box(tw,4,.8,bm,x0,2,-td/2));
+    const dia=S.laneW-.35,list=[];un.forEach(it=>{for(let k=0;k<Math.min(+it.qty||it.lanes*per(),8);k++)list.push(it)});
+    list.slice(0,24).forEach((it,k)=>{const o=drinkProto({...it,color:it.color||colorOf(it.name)},dia).clone();o.position.set(x0-tw/2+4+(k%6)*dia*1.05,1.5,td/2-4-Math.floor(k/6)*dia*1.05);
+      o.userData.by=1.5;o.visible=false;lg.add(o);left.items.push(o)});
+    const t=sprite(`Leftovers: ${un.map(i=>i.name).join(', ')}`.slice(0,60),{color:'#fff',bg:'#183FF6',size:30,scale:.06});t.position.set(x0,38,td/2);lg.add(t)}
+  const sp=FX.fillSpeed,gap=Math.min(.14,5/Math.max(1,lanes.length))/sp;
+  lanes.forEach((l,i)=>l.t0=1.2/sp+i*gap);left.t0=1.2/sp+lanes.length*gap+.2;
+  fillSim={t:0,lanes,left,total:lanes.length,done:-1};
+  $('#filly').textContent=lanes.length;$('#fillx').textContent='0';$('#fillbar').hidden=false;
+  if(reduce)fillSim.t=1e9;
+  showStage();const cy=Y0+S.rail*.55,dx=un.length?24:0;setCam(new THREE.Vector3(dx,cy,un.length?300:255),new THREE.Vector3(dx,cy-6,0));
+  $('#hudmsg').textContent='Filling the plan: tallest drinks on the bottom shelves'}
+function stepFill(dt){const F=fillSim;F.t+=dt;const t=F.t,sp=FX.fillSpeed;let done=0;
+  const run=(L,inOrder)=>{if(t<L.t0){L.items.forEach(o=>o.visible=false);return false}
+    if(L.pusher)L.pusher.position.z=L.pz0+(L.pzF-L.pz0)*ease(Math.min(1,(t-L.t0)/.25));
+    let all=true;const n=L.items.length;
+    /* back of the lane first, so the bottles stack up against the pusher */
+    L.items.forEach((o,j)=>{const s=L.t0+.18+(inOrder?j:n-1-j)*.045/sp;if(t<s){o.visible=false;all=false;return}
+      o.visible=true;const q=Math.min(1,(t-s)/.42);o.position.y=o.userData.by+18*(1-bounce(q));if(q<1)all=false});
+    return all};
+  F.lanes.forEach(L=>{if(run(L))done++});
+  const lf=F.left.items.length?run(F.left,true):true;
+  if(done!==F.done){F.done=done;$('#fillx').textContent=done}
+  if(done===F.total&&lf){const n=F.total;stopFill();$('#hudmsg').textContent=`${n} lane${n===1?'':'s'} filled · this is the plan: press “Set up machine like this” to keep it`}}
+$('#fillskip').addEventListener('click',()=>{if(fillSim){fillSim.t=1e9;stepFill(0)}});
+/* every planner frame: fill animation, glass fades while a shelf is out, the card follows its bottle */
+const pv=()=>new THREE.Vector3();let pcV=null;
+function fxTick(dt){
+  if(fillSim)stepFill(dt);
+  const gl=cab.userData.glass;if(gl){const out=measOn||railsOnly||!!pcOpen||shelvesG.children.some(g=>g.userData.tray&&g.userData.tray.userData.tz>0);
+    const m=gl.material,to=out?0:gl.userData.op;m.opacity+=(to-m.opacity)*Math.min(1,dt*6);gl.visible=m.opacity>.005}
+  if(pcOpen){const el=$('#pcard'),w=host.clientWidth,h=host.clientHeight;
+    if(w>700){pcV=pcV||pv();pcOpen.getWorldPosition(pcV);pcV.y+=Math.min(pcOpen.userData.prod.h,30)*.6;pcV.project(cam);
+      const x=(pcV.x+1)/2*w,y=(1-pcV.y)/2*h;el.style.left=Math.round(Math.min(w-el.offsetWidth-12,Math.max(12,x+30)))+'px';el.style.top=Math.round(Math.min(h-el.offsetHeight-64,Math.max(12,y-el.offsetHeight/2)))+'px'}
+    else{el.style.left='';el.style.top=''}}}
+
+/* ---------- scroll story: one pinned canvas, five stages, everything worked out from story.t (0 to 1) ---------- */
+const WIN=[[0,.2],[.2,.45],[.45,.66],[.66,.86],[.86,1]];
+let SR=null,SS=null,SC=null;const SG={};
+/* the machine's own shelves when it has products on 3 or more, else the sample drinks planned with the same maths */
+function storyShelves(){const L=layout&&layout.shelves.filter(s=>s.items.length).length>=3?layout.shelves:plan(SAMPLE,null).shelves;return L.map(s=>({slot:s.slot,items:s.items}))}
+function initStory(){
+  const cv=$('#storyc');if(!cv||SR)return;
+  try{SR=new THREE.WebGLRenderer({canvas:cv,antialias:!LOW,alpha:true})}catch(e){SR=null}
+  if(!SR||!SR.getContext())return story2D();
+  SR.setPixelRatio(Math.min(devicePixelRatio,LOW?1.5:2));
+  SS=new THREE.Scene();SC=new THREE.PerspectiveCamera(30,1,1,5000);
+  SS.add(new THREE.HemisphereLight('#dfe6ff','#0a0c25',.85));{const d=new THREE.DirectionalLight('#ffffff',.8);d.position.set(120,240,260);SS.add(d);const b=new THREE.PointLight('#5B7BFF',1.3,640);b.position.set(170,140,70);SS.add(b)}
+  const W=IW(),H=Y0+S.rail+16,M=new THREE.Group();SS.add(M);
+  const body=mat('#10122a',{r:.32,m:.45}),blue=mat('#183FF6',{r:.22,m:.35,e:'#0a1a6e'}),alu=mat('#b9bec4',{r:.35,m:.7}),railM=mat('#4a4d52',{r:.55,m:.35});
+  M.add(box(W,H,1,mat('#0a0c1e',{r:.8}),0,H/2,-D/2),box(W+12,3,D+8,body,0,H+1.5,0),box(W+12,Y0,D+8,body,0,Y0/2,0),box(3,H+4,D+8,blue,W/2+3,H/2,0));
+  M.add(logoPlane(Math.min(D*.62,H*.4),W/2+4.56,H*.62,0,Math.PI/2),floorShadow(W+90,D+90));
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));glow.scale.set(100,100,1);glow.position.set(W/2+10,H*.62,0);M.add(glow);SG.glow=glow;
+  /* glass front, and glass on the left side so the rails show in the Measure stage */
+  M.add(glassPane(W+3,H-Y0-1,0,(Y0+H)/2,D/2+4.2),glassPane(D+6,H-Y0-1,-W/2-3,(Y0+H)/2,0,Math.PI/2));
+  [[-W/2-1.5,H/2,D/2+3,2,H,2],[W/2+1.5,H/2,D/2+3,2,H,2],[0,H+.5,D/2+3,W+5,2,2],[0,Y0-.5,D/2+3,W+5,2,2]].forEach(([x,y,z,w,h,d])=>M.add(box(w,h,d,alu,x,y,z)));
+  for(const sx of [-1,1])for(const fz of [1,-1])M.add(box(.6,S.rail,5,railM,sx*(W/2-.4),Y0+S.rail/2,fz*(D/2-6)));
+  /* every hole on the two left rails, lit one by one */
+  const hm=new THREE.InstancedMesh(new THREE.BoxGeometry(.45,1.1,1.7),new THREE.MeshBasicMaterial({color:'#ffffff'}),S.slots*2),o=new THREE.Object3D(),off=new THREE.Color('#1b2040');let n=0;
+  for(const fz of [1,-1])for(let k=1;k<=S.slots;k++){o.position.set(-W/2-.2,sy(k)-.55,fz*(D/2-6));o.updateMatrix();hm.setMatrixAt(n,o.matrix);hm.setColorAt(n++,off)}
+  M.add(hm);SG.hm=hm;SG.lit=-1;
+  /* the rail-length bar grows from the bottom */
+  const dg=new THREE.BoxGeometry(.7,S.rail,.7);dg.translate(0,S.rail/2,0);const dim=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:'#5B7BFF'}));dim.position.set(-W/2-9,Y0,D/2-6);M.add(dim);SG.dim=dim;
+  /* shelves and drinks from the planner's own data, tallest at the bottom */
+  const lanes=[],trays=[],keep=LOW?2:FX.storyBottles;
+  storyShelves().forEach(s=>{const g=shelfMesh({...s,row:0},false),sps=[];g.traverse(c=>{if(c.isSprite)sps.push(c)});sps.forEach(c=>c.parent.remove(c));
+    g.position.y=shy(s.slot);M.add(g);const tr=g.userData.tray;trays.push(tr);
+    (tr.userData.lanes||[]).forEach(l=>{l.items.splice(keep).forEach(x=>x.parent.remove(x));if(!l.items.length)return;
+      l.items.forEach(x=>{x.userData.by=x.position.y;x.visible=false});if(l.pusher){l.pzF=l.zs(l.items.length-1)-l.r-.9;l.pusher.position.z=l.pz0}lanes.push(l)})});
+  SG.lanes=lanes;SG.trays=trays;
+  /* camera keyframes: [t, camera, target] around the machine's middle */
+  SG.KEYS=[[0,[0,30,1700],[0,0,0]],[.17,[90,25,430],[0,0,0]],[.25,[-330,10,150],[-W/2,0,0]],[.42,[-300,0,90],[-W/2,0,0]],[.49,[0,8,330],[0,-4,0]],[.64,[30,10,330],[0,-4,0]],[.7,[50,14,300],[0,-2,0]],[.85,[20,8,290],[0,-2,0]],[1,[200,70,620],[0,0,0]]];
+  const box2=cv.parentElement,rs=()=>{const w=box2.clientWidth,h=box2.clientHeight;if(!w||!h)return;SR.setSize(w,h,false);SC.aspect=w/h;SG.k=w/h<1?1+(1-w/h)*.6:1;
+    if(w/h>1.1&&!document.documentElement.classList.contains('rm'))SC.setViewOffset(w,h,-w*.18,0,w,h);else SC.clearViewOffset();SC.updateProjectionMatrix();story.dirty=true};
+  new ResizeObserver(rs).observe(box2);rs();story.dirty=true}
+function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const t=story.t,K=SG.KEYS,k=SG.k||1,cy=Y0+S.rail*.55;
+  let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],u=sm(clamp01((t-a[0])/(b[0]-a[0]))),L=(j,q)=>a[j][q]+(b[j][q]-a[j][q])*u;
+  SC.position.set(L(1,0)*k,cy+L(1,1),L(1,2)*k);SC.lookAt(L(2,0),cy+L(2,1),L(2,2));
+  /* a) the logo glows as the camera pushes in; e) it glows again as it pulls back */
+  SG.glow.material.opacity=Math.min(1,t/.15)*(t<.2?1:.5)+(t>.86?(t-.86)/.14*.5:0);
+  /* b) holes light up and the rail bar grows */
+  const fb=clamp01((t-.25)/.16),lit=Math.round(fb*S.slots);
+  if(lit!==SG.lit){SG.lit=lit;const on=new THREE.Color('#7f98ff'),off=new THREE.Color('#1b2040');for(let j=0;j<S.slots;j++){const c=j<lit?on:off;SG.hm.setColorAt(j,c);SG.hm.setColorAt(j+S.slots,c)}SG.hm.instanceColor.needsUpdate=true}
+  SG.dim.scale.y=Math.max(.001,fb);SG.dim.visible=fb>0;
+  /* c) shelves pull out one by one, bottom first, and slide back */
+  const fc=clamp01((t-.47)/.18),n=SG.trays.length,w=Math.min(.6,2.2/Math.max(1,n));
+  SG.trays.forEach((tr,j)=>{const s0=n>1?j*(1-w)/(n-1):0;tr.position.z=Math.sin(Math.PI*clamp01((fc-s0)/w))*pullOut()*.8});
+  /* d) lane by lane, the pusher slides back and the drinks drop in */
+  const fill=clamp01((t-.68)/.16)*SG.lanes.length;
+  SG.lanes.forEach((l,j)=>{const lp=clamp01(fill-j),m=l.items.length;if(l.pusher)l.pusher.position.z=l.pz0+(l.pzF-l.pz0)*ease(clamp01(lp*3));
+    l.items.forEach((o,q)=>{const s=clamp01((lp-.15-(m-1-q)*.08)/.4);o.visible=s>0;o.position.y=o.userData.by+16*(1-bounce(s))})});
+  SR.render(SS,SC)}
+const scount={};
+function setC(k,v){if(scount[k]===v)return;scount[k]=v;document.querySelectorAll(`[data-c="${k}"]`).forEach(e=>e.textContent=v)}
+const dots=[...document.querySelectorAll('.sdots button')];
+function storyUI(t){const fb=clamp01((t-.25)/.16),fd=clamp01((t-.68)/.16),N=SG.lanes?SG.lanes.length:story.N;
+  setC('rail',Math.round(fb*S.rail));setC('slots',Math.round(fb*S.slots));setC('step',(fb*P()).toFixed(2));setC('lanes',Math.min(N,Math.floor(fd*N+1e-6)));setC('lanesT',N);
+  const st=WIN.findIndex(([,b])=>t<b||b===1);dots.forEach((d,i)=>d.setAttribute('aria-current',i===st?'step':'false'))}
+/* no WebGL: a flat drawing of the same machine */
+function story2D(){SR=null;const cv=$('#storyc');if(!cv)return;const c2=document.createElement('canvas');c2.className='s2d';c2.setAttribute('role','img');c2.setAttribute('aria-label','Drawing of the vending machine with its shelves and drinks');cv.replaceWith(c2);
+  const im=new Image();im.src='assets/logo-mark-white.png';
+  const draw=()=>{const bx=c2.parentElement,w=bx.clientWidth,h=bx.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio,2);c2.width=w*dpr;c2.height=h*dpr;const x=c2.getContext('2d');x.scale(dpr,dpr);
+    const H=Y0+S.rail+16,W=IW(),sc=Math.min(h*.8/H,w*.5/(W+10)),ox=w*(w>h*1.1?.66:.5)-W*sc/2,oy=h*.1,Y=v=>oy+(H-v)*sc;
+    x.fillStyle='#10122a';x.fillRect(ox,Y(H),W*sc,H*sc);x.fillStyle='#183FF6';x.fillRect(ox+W*sc,Y(H),6*sc,H*sc);x.strokeStyle='#b9bec4';x.lineWidth=2;x.strokeRect(ox,Y(H),W*sc,H*sc);
+    storyShelves().forEach(s=>{const y=Y(shy(s.slot)+LF);x.fillStyle='#2c3470';x.fillRect(ox+2,y,W*sc-4,2*sc);let lane=0;
+      s.items.forEach(it=>{for(let k=0;k<it.lanes;k++,lane++){x.fillStyle=it.color||colorOf(it.name);x.fillRect(ox+(3+lane*S.laneW+.6)*sc,y-it.h*sc,(S.laneW-1.2)*sc,it.h*sc)}})});
+    if(im.complete&&im.naturalWidth){const lw=W*sc*.28;x.drawImage(im,ox+W*sc*.36,Y(H)+lw*.25,lw,lw*744/904)}};
+  im.onload=draw;new ResizeObserver(draw).observe(c2.parentElement);draw()}
+
+/* ---------- landing: word splits, particles, bar, reveals, links, the one scroll timeline, the one render loop ---------- */
+const vis={p:false,s:false};
+function onScreen(el,f){if(!el)return;if(!('IntersectionObserver' in window))return f(true);new IntersectionObserver(es=>es.forEach(e=>f(e.isIntersecting)),{rootMargin:'120px'}).observe(el)}
+function frame(){if(R&&vis.p)tick();if(SR&&vis.s)storyRender()}
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+let tl=null;
+function boot(){
+  const gs=!!(window.gsap&&window.ScrollTrigger),rm=reduce||!gs;document.documentElement.classList.add(rm?'rm':'mo');
+  document.querySelectorAll('.words').forEach(el=>{el.innerHTML=el.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="--i:${i}">${esc(w)}</span></span>`).join(' ')});
+  const pt=document.querySelector('.parts');if(pt&&!reduce)for(let i=0;i<FX.particles;i++){const d=document.createElement('i');
+    d.style.cssText=`left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;--s:${(2+Math.random()*4).toFixed(1)}px;--d:${(8+Math.random()*12).toFixed(1)}s;--o:${(.25+Math.random()*.5).toFixed(2)};animation-delay:-${(Math.random()*20).toFixed(1)}s`;pt.appendChild(d)}
+  const yr=document.getElementById('yr');if(yr)yr.textContent=new Date().getFullYear();
+  /* the top bar shrinks and blurs once the page has scrolled */
+  const bb=document.getElementById('bbar');onScreen(document.getElementById('sentinel'),v=>bb.classList.toggle('small',!v));
+  /* staggered fade-up as sections come into view */
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+    document.querySelectorAll('.reveal').forEach(el=>io.observe(el))}else document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1),el=id&&document.getElementById(id);if(!el)return;e.preventDefault();
+    scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+scrollY-(id==='story'||id==='top'?0:barH()))),behavior:reduce?'auto':'smooth'});
+    if(id==='planner'){const f=el.querySelector('h2');if(f){f.setAttribute('tabindex','-1');f.focus({preventScroll:true})}}});
+  $('#talkchat').addEventListener('click',openChat);
+  story.N=storyShelves().reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.lanes,0),0);
+  dots.forEach((d,i)=>d.addEventListener('click',()=>{if(!tl)return;const s=tl.scrollTrigger,f=i?WIN[i][0]+.05:0;scrollTo({top:Math.round(s.start+f*(s.end-s.start))+1,behavior:reduce?'auto':'smooth'})}));
+  if(!rm){gsap.registerPlugin(ScrollTrigger);const bar=document.getElementById('sbar'),panels=[...document.querySelectorAll('.sp')];
+    tl=gsap.timeline({scrollTrigger:{trigger:'#spin',pin:true,start:'top top',end:()=>'+='+Math.round(innerHeight*(innerWidth<760?FX.pinMobile:FX.pinDesktop)),scrub:.6,anticipatePin:1,invalidateOnRefresh:true,
+      onUpdate:s=>{bar.style.transform=`scaleX(${s.progress.toFixed(4)})`},onToggle:s=>bar.classList.toggle('on',s.isActive)}});
+    tl.to(story,{t:1,duration:10,ease:'none',onUpdate:()=>{story.dirty=true;storyUI(story.t)}},0);
+    panels.forEach((p,i)=>{const [a,b]=WIN[i],ws=p.querySelectorAll('.w>span');
+      if(i){tl.fromTo(p,{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.35,ease:'power2.out'},a*10);tl.fromTo(ws,{yPercent:110,opacity:0},{yPercent:0,opacity:1,duration:.35,stagger:.05,ease:'power2.out'},a*10+.05)}
+      if(i<panels.length-1)tl.to(p,{autoAlpha:0,y:-40,duration:.3,ease:'power1.in'},b*10-.35)});
+    /* slow parallax on the background glows */
+    gsap.utils.toArray('[data-par]').forEach(el=>gsap.to(el,{yPercent:+el.dataset.par,ease:'none',scrollTrigger:{trigger:el.parentElement,start:'top bottom',end:'bottom top',scrub:true}}));
+    addEventListener('load',()=>ScrollTrigger.refresh(),{once:true});if(document.fonts)document.fonts.ready.then(()=>ScrollTrigger.refresh())}
+  else{story.t=.93;storyUI(1)}
+  storyUI(story.t);
+  onScreen(document.getElementById('spin'),v=>{vis.s=v;if(v)story.dirty=true});onScreen(host,v=>vis.p=v);
+  /* one render loop for both canvases (GSAP's ticker when it loaded) */
+  if(gs)gsap.ticker.add(frame);else (function f(){requestAnimationFrame(f);frame()})();
+  /* Three.js loads after the hero has painted */
+  const fail=()=>{const l=$('#loading');if(l)l.textContent='The 3D view could not load. The planner below still works.';story2D()};
+  const go=()=>loadJS('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').then(()=>loadJS('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js')).then(()=>{
+    try{initThree()}catch(err){const l=$('#loading');if(l)l.textContent='The 3D view could not start on this device. The planner still works.'}
+    try{initStory()}catch(err){story2D()}},fail);
+  const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:1200}):setTimeout(f,300);
+  if(document.readyState==='complete')idle(go);else addEventListener('load',()=>idle(go),{once:true})}
 
 if(!layout){lastPlan=plan(products,null);layout={shelves:lastPlan.shelves.map(s=>({slot:s.slot,items:s.items,hl:false}))}}
 renderSpecs();renderProducts();renderLayout();if(lastPlan)renderPlan(lastPlan);
-try{initThree()}catch(err){const l=$('#loading');if(l)l.textContent='The 3D view could not start on this device. The planner still works.'}
 renderNext();
 renderDash();
+boot();
 }
 </script>
 </body>
