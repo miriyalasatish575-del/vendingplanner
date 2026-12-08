@@ -29,11 +29,25 @@ no account, no API key. Everything runs in the browser.
 
 Every push to `main` updates the live site.
 
-## Landing page and effects (bright.blue)
+## Landing page and effects
 
-The page opens on a bright.blue landing: an animated hero, then a pinned scroll story (Measure, Pick, Fill,
-Ready) drawn with Three.js and driven by one GSAP ScrollTrigger timeline, then the planner itself in
-`#planner` (nothing scrolls or pins inside it). Logos are in `assets/` and are used as they are.
+The page opens on an animated hero, then a pinned scroll story (Measure, Pick, Fill, Ready) drawn with
+Three.js and driven by one GSAP ScrollTrigger timeline, then the planner itself in `#planner` (nothing
+scrolls or pins inside it). The "bb" logo mark is drawn in SVG; the favicon is `assets/mark.svg`.
+
+## Demo with voice and captions
+
+**Watch the demo** (top bar, hero, planner header and footer) plays a narrated walkthrough of every
+feature on a sample machine, in 3D: the dashboard, opening a machine, turning and zooming, the view
+buttons, pulling a shelf out, hole up and down, what fits, looking at a bottle, adding and removing a
+shelf in a hole, Measure, Support rails only, Next shelf, Fill machine and the fill animation, Pick a hole,
+Leftovers, Measurements, Machine now, the final data sheet and the helper chat.
+
+- The voice uses the browser's own speech (a British English voice when there is one); no audio files
+  and no API. Captions show each sentence and can be turned off with CC; 🔊 turns the voice off.
+- Play / pause, back and next buttons, and Escape or **Close demo** to stop.
+- Your own machines are copied aside before the demo starts and put back when it closes (also if the
+  tab was closed during the demo).
 
 To turn effects down, change `FX` near the top of the script in `index.html`:
 
