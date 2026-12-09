@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vending Shelf Planner</title>
+<title>Vendly · Vending Shelf Planner</title>
 <meta name="description" content="Free 3D vending shelf planner: measure the rails, pick the holes, fill the lanes and print the data sheet.">
 <meta name="theme-color" content="#05061A">
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
@@ -330,10 +330,10 @@ body.in-demo .fab{display:none}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="bbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#183FF6"/><stop offset="1" stop-color="#5B7BFF"/></linearGradient><symbol id="bbmark" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="24" fill="url(#bbg)"/><path d="M22 22V78M50 22V78M50 64a14 14 0 1 0-28 0a14 14 0 1 0 28 0M78 64a14 14 0 1 0-28 0a14 14 0 1 0 28 0" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="vmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#183FF6"/><stop offset="1" stop-color="#5B7BFF"/></linearGradient><symbol id="vmark" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="24" fill="url(#vmg)"/><path d="M31 17h38a8 8 0 0 1 8 8v50a8 8 0 0 1-8 8H31a8 8 0 0 1-8-8V25a8 8 0 0 1 8-8zM33 28h22v32H33zM40 54V46M48 54V46M40 39.5v.5M48 39.5v.5M65 30h1M65 40h1M65 50h1M35 72h30" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
 <a class="skiplink" href="#planner">Skip to the planner</a>
 <header class="bbar" id="bbar">
-  <a class="brand" href="#top" aria-label="Back to the top"><span class="bmark"><svg class="mk" viewBox="0 0 100 100" aria-hidden="true"><use href="#bbmark"/></svg></span><span class="wm">Shelf Planner</span></a>
+  <a class="brand" href="#top" aria-label="Back to the top"><span class="bmark"><svg class="mk" viewBox="0 0 100 100" aria-hidden="true"><use href="#vmark"/></svg></span><span class="wm">Vendly</span></a>
   <button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo</button>
 </header>
 <div class="sbar" id="sbar" aria-hidden="true"></div>
@@ -343,7 +343,7 @@ body.in-demo .fab{display:none}
   <div class="hglow" data-par="30" aria-hidden="true"></div>
   <div class="parts" aria-hidden="true"></div>
   <div class="hin">
-    <div class="hlogo"><span class="hcirc"><svg class="hmark" viewBox="0 0 100 100" role="img" aria-label="Shelf Planner logo"><use href="#bbmark"/></svg></span><span class="hwm" aria-hidden="true">Shelf Planner</span></div>
+    <div class="hlogo"><span class="hcirc"><svg class="hmark" viewBox="0 0 100 100" role="img" aria-label="Vendly logo"><use href="#vmark"/></svg></span><span class="hwm" aria-hidden="true">Vendly</span></div>
     <h1 class="htitle" id="htitle"><span class="w"><span style="--i:0">Plan</span></span> <span class="w"><span style="--i:1">every</span></span> <span class="w"><span style="--i:2">shelf.</span></span> <span class="w"><span style="--i:3">Fill</span></span> <span class="w"><span class="grad" style="--i:4">every lane.</span></span></h1>
     <p class="hsub">A free 3D planner for vending machines. Measure the rails, put every shelf in the right hole, fill the lanes and print the data sheet.</p>
     <div class="hacts"><button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo · voice &amp; captions</button><a class="pill ghost" href="#planner">Open the planner</a></div>
@@ -522,11 +522,11 @@ body.in-demo .fab{display:none}
 
 <footer class="talk" id="talk">
   <div class="tglow" data-par="-25" aria-hidden="true"></div>
-  <span class="bmark"><svg class="mk" viewBox="0 0 100 100" role="img" aria-label="Shelf Planner logo"><use href="#bbmark"/></svg></span>
+  <span class="bmark"><svg class="mk" viewBox="0 0 100 100" role="img" aria-label="Vendly logo"><use href="#vmark"/></svg></span>
   <h2 class="words reveal">Ready to plan?</h2>
   <p class="reveal" style="--d:1">Try it on your own machine, or watch the narrated demo first: every feature, shown in 3D, with voice and captions.</p>
   <div class="tacts reveal" style="--d:2"><a class="pill" href="#planner">Open the planner</a><button type="button" class="pill ghost" data-demo>▶ Watch the demo</button><button type="button" class="pill ghost" id="talkchat">Ask the helper</button></div>
-  <p class="foot">© <span id="yr">2026</span> Vending Shelf Planner</p>
+  <p class="foot">© <span id="yr">2026</span> Vendly · Vending Shelf Planner</p>
 </footer>
 
 <div class="demo" id="demo" role="region" aria-label="Narrated demo" hidden>
@@ -1757,8 +1757,8 @@ function toPlanner(){const el=document.getElementById('planner');if(el)scrollTo(
 /* shared textures: the white logo mark (file used as it is), soft glow, floor shadow, glass sheen */
 let logoT=null;
 /* the bb mark, drawn (dark lines on the mint side panel) */
-const MARK_PATH='M22 22V78M50 22V78M50 64a14 14 0 1 0-28 0a14 14 0 1 0 28 0M78 64a14 14 0 1 0-28 0a14 14 0 1 0 28 0';
-function drawMark(x,px,py,size,ink){x.save();x.translate(px,py);x.scale(size/100,size/100);x.lineWidth=8;x.lineCap='round';x.strokeStyle=ink;x.stroke(new Path2D(MARK_PATH));x.restore()}
+const MARK_PATH='M31 17h38a8 8 0 0 1 8 8v50a8 8 0 0 1-8 8H31a8 8 0 0 1-8-8V25a8 8 0 0 1 8-8zM33 28h22v32H33zM40 54V46M48 54V46M40 39.5v.5M48 39.5v.5M65 30h1M65 40h1M65 50h1M35 72h30';
+function drawMark(x,px,py,size,ink){x.save();x.translate(px,py);x.scale(size/100,size/100);x.lineWidth=6;x.lineCap='round';x.lineJoin='round';x.strokeStyle=ink;x.stroke(new Path2D(MARK_PATH));x.restore()}
 function logoTex(){if(!logoT){const c=document.createElement('canvas');c.width=c.height=512;drawMark(c.getContext('2d'),0,0,512,'#ffffff');logoT=new THREE.CanvasTexture(c);logoT.anisotropy=4}return logoT}
 function logoPlane(w,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w),new THREE.MeshBasicMaterial({map:logoTex(),transparent:true,depthWrite:false}));m.position.set(x,y,z);m.rotation.y=ry;m.renderOrder=2;return m}
 function canvasTex(key,draw){if(texC[key])return texC[key];const c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'),256,256);return texC[key]=new THREE.CanvasTexture(c)}
@@ -1934,7 +1934,7 @@ function demoMachine(){const fl=P_FULL();return {id:'demo-tour',name:'Demo machi
   drinks:[{name:'Water 1 L',h:29.5,qty:fl},{name:'Coke 500 ml',h:22.5,qty:fl},{name:'Coke 330 ml can',h:12.2,qty:fl-18},{name:'Fanta 330 ml can',h:12.2,qty:12}],
   snacks:[{name:'Walkers crisps',h:16,qty:SP_FULL()}],layout:null,spLayout:null}}
 const DSTEPS=[
- {n:'Welcome',el:'#planner',say:`Welcome to the Vending Shelf Planner. This narrated demo shows every feature on a sample machine, in 3D. Your own machines are kept safe and come back when the demo ends.`,
+ {n:'Welcome',el:'#planner',say:`Welcome to Vendly, the vending shelf planner. This narrated demo shows every feature on a sample machine, in 3D. Your own machines are kept safe and come back when the demo ends.`,
   act:async()=>{if(!$('#sheet').hidden)closeSheet();if(!$('#chatbox').hidden)closeChat();if(!$('#planbody').hidden)renderDash();toPlanner()}},
  {n:'Your machines',el:'.mgrid',say:`This is the machines dashboard. Add machine asks a few questions about your shelves and drinks. Build a machine lets you list the shelves from the bottom up, in your own order.`},
  {n:'Open a machine',el:'#minfo',say:`Let us open a sample machine. It has three pusher shelves for drinks, and one spiral shelf for snacks at the top.`,

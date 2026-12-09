@@ -1,4 +1,4 @@
-# Vending Shelf Planner
+# Vendly · Vending Shelf Planner
 
 A free 3D vending machine shelf planner for pusher (drink) shelves. Anyone can use it: no login,
 no account, no API key. Everything runs in the browser.
@@ -33,7 +33,8 @@ Every push to `main` updates the live site.
 
 The page opens on an animated hero, then a pinned scroll story (Measure, Pick, Fill, Ready) drawn with
 Three.js and driven by one GSAP ScrollTrigger timeline, then the planner itself in `#planner` (nothing
-scrolls or pins inside it). The "bb" logo mark is drawn in SVG; the favicon is `assets/mark.svg`.
+scrolls or pins inside it). The Vendly logo (a vending machine with a glass front and two bottles) is drawn in SVG inside the page
+(symbol `#vmark`, and `MARK_PATH` for the 3D side panel); the favicon is `assets/mark.svg`.
 
 ## Demo with voice and captions
 
