@@ -326,6 +326,112 @@ html{scroll-padding-top:var(--bb)}
 body.in-demo #planner,body.in-demo .hero,body.in-demo #story,body.in-demo .talk,body.in-demo #sheet,body.in-demo .chatbox{pointer-events:none}
 body.in-demo .fab{display:none}
 @media(max-width:600px){.dbar{flex-wrap:wrap;gap:4px;padding:6px 8px}.dinfo{order:-1;flex-basis:100%;padding:2px 4px 4px}.dbar button{min-width:40px;min-height:40px;font-size:14px}.dbar .dx{margin-left:auto;padding:0 10px}.dcap{font-size:15px;padding:8px 12px}}
+/* ================= design refresh: planner in the same language as the landing page ================= */
+:root{--r-sm:10px;--r-md:14px;--r-lg:20px;--glass:linear-gradient(180deg,rgba(24,63,246,.10),rgba(10,13,46,.55));--edge:rgba(91,123,255,.22);--edge2:rgba(142,163,255,.45);--ok:#4ade80;--tight:#ffb547}
+/* buttons */
+.chip,.btn{border-radius:var(--r-sm);background:rgba(24,63,246,.06);border-color:var(--edge);transition:border-color .2s,background .2s,transform .15s,box-shadow .2s}
+.chip:hover,.btn:hover{border-color:var(--edge2);background:rgba(24,63,246,.14)}
+.btn:active,.chip:active{transform:translateY(1px)}
+.btn.main{background:var(--blue);border-color:var(--blue);box-shadow:0 6px 18px rgba(24,63,246,.35)}
+.btn.main:hover{background:#2a4ffa;box-shadow:0 10px 26px rgba(24,63,246,.5)}
+.btn.quiet{background:none;border-color:transparent;color:var(--mute)}
+.btn.quiet:hover{color:var(--warn);border-color:rgba(255,122,142,.4);background:rgba(255,122,142,.06)}
+.del{border-radius:var(--r-sm);border-color:var(--edge);background:transparent;transition:color .2s,border-color .2s}
+.del:hover{color:var(--warn);border-color:rgba(255,122,142,.5)}
+/* fields */
+input[type=number],input[type=text],textarea,select{border-radius:var(--r-sm);border-color:var(--edge);background:rgba(8,11,38,.8);transition:border-color .2s,box-shadow .2s}
+input[type=number]:hover,input[type=text]:hover,textarea:hover,select:hover{border-color:var(--edge2)}
+input[type=number]:focus,input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue2);box-shadow:0 0 0 3px rgba(91,123,255,.25)}
+label{font-size:13px;letter-spacing:.01em}
+/* planner header */
+.top{border-top:0;position:relative;padding-top:44px;background:radial-gradient(70% 140% at 0% 0%,rgba(24,63,246,.22),transparent 60%)}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(91,123,255,.7),transparent)}
+.top .kick{font:700 13px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8ea3ff;margin:0 0 8px}
+.top p:not(.kick){margin-top:6px}
+.top .hbar{gap:10px}
+.top .hbar .btn{border-radius:999px;padding:0 16px}
+#mname{font:800 18px Sora,sans-serif;padding:0 4px}
+/* dashboard */
+.dash>div>h2,.dash h2{font:800 clamp(24px,2.6vw,30px) Sora,sans-serif;letter-spacing:-.02em}
+.mgrid{gap:16px;margin-top:18px}
+.mcard{border-radius:var(--r-lg);border-color:var(--edge);background:var(--glass);padding:20px;gap:8px;transition:border-color .25s,transform .25s,box-shadow .25s}
+.mcard:hover{border-color:var(--edge2);transform:translateY(-2px);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.mcard .mico{width:44px;height:44px;margin-bottom:6px;filter:drop-shadow(0 6px 16px rgba(24,63,246,.45))}
+.mcard .actions{margin-top:auto;padding-top:10px;gap:8px;flex-wrap:nowrap}
+.mcard .actions .quiet{margin-left:auto}
+.mcard .stats{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
+.mcard .stats li{font:600 12.5px Manrope,sans-serif;color:#c3c9ee;padding:4px 10px;border-radius:999px;background:rgba(24,63,246,.12);border:1px solid var(--edge)}
+.mcard.add{min-height:200px;gap:8px;border-color:rgba(91,123,255,.35);background:rgba(24,63,246,.04)}
+.mcard.add span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(24,63,246,.16);border:1px solid var(--edge2);color:#8ea3ff;font-size:28px;transition:background .25s,color .25s,transform .25s}
+.mcard.add:hover span{background:var(--blue);color:#fff;transform:scale(1.06)}
+.mcard.add:hover{color:#fff}
+/* wizard */
+.pick button{border-radius:var(--r-md);border-color:var(--edge);background:var(--glass);transition:border-color .2s,background .2s}
+.pick button:hover{border-color:var(--edge2)}
+.pick button[aria-pressed=true]{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(91,123,255,.2);background:linear-gradient(180deg,rgba(24,63,246,.24),rgba(10,13,46,.6))}
+/* planner body */
+.wrap{border-block:0;margin:0 max(3vw,16px);gap:16px}
+.stage{border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--edge);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.panel{border:1px solid var(--edge);border-radius:var(--r-lg);background:var(--glass);padding:20px 22px 24px;align-self:start}
+#minfo{padding-bottom:14px;border-bottom:1px solid var(--line)}
+/* tabs as a pill switcher */
+.tabs{border-bottom:0;gap:4px;padding:4px;border-radius:999px;background:rgba(5,6,26,.6);border:1px solid var(--edge);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;border-radius:999px;min-height:40px;padding:0 14px;white-space:nowrap;font-size:14px;transition:color .2s,background .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff;box-shadow:0 4px 14px rgba(24,63,246,.45)}
+.seg{border-radius:999px;border-color:var(--edge);padding:3px;background:rgba(5,6,26,.6);gap:2px}
+.seg button{border-radius:999px;background:none;min-height:36px}
+.seg button[aria-pressed=true]{background:rgba(142,163,255,.18);color:#fff;box-shadow:inset 0 0 0 1px var(--edge2)}
+.answer{border-top-color:var(--line)}
+.big{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* 3D overlay controls: glass */
+.hud .msg{border-radius:999px;padding:8px 14px;border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.railsbox{border-radius:var(--r-md)!important}
+.views{padding:4px;border-radius:999px;background:rgba(8,10,34,.7);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);gap:2px}
+.views button{background:none;border:0;border-radius:999px;color:#d0d6f5;white-space:nowrap;transition:background .2s,color .2s}
+.views button:hover{background:rgba(142,163,255,.14);color:#fff}
+.views button[aria-pressed=true]{background:var(--blue);color:#fff}
+.hudbtn{border-radius:8px;transition:border-color .2s}
+.addf select,.addf input{border-radius:8px;border-color:var(--edge);background:rgba(8,11,38,.9);color:var(--ink)}
+.railsbox input{border-radius:8px;border-color:var(--edge);background:rgba(8,11,38,.9)}
+.shp{border-radius:var(--r-md)}
+.shp .shx{border-radius:50%}
+/* tables */
+.below{margin:16px max(3vw,16px) 0;padding:0;gap:16px}
+.below>div{border:1px solid var(--edge);border-radius:var(--r-lg);background:var(--glass);padding:20px 22px}
+#lhead{font:800 22px Sora,sans-serif}
+#lhead .btn{border-radius:999px}
+.res th{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.res tbody tr{transition:background .15s}
+.res tbody tr:hover td{background:rgba(24,63,246,.07)}
+.res tr:last-child td{border-bottom:0}
+.res .ok,.res .tight,.res .warn{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px}
+.res .ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.3)}
+.res .tight{background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.3)}
+.res .warn{background:rgba(255,122,142,.12);border:1px solid rgba(255,122,142,.3)}
+.res input.slotin{border-radius:8px;font-weight:700}
+.below .note dl{gap:0 14px}
+.below .note dt,.below .note dd{padding:7px 0;border-bottom:1px solid rgba(35,42,92,.6)}
+.below .note dt:nth-last-child(2),.below .note dd:last-child{border-bottom:0}
+#planbody{padding-bottom:56px}
+/* helper chat */
+.chatbox{border-radius:var(--r-lg);border-color:var(--edge);background:rgba(5,6,26,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(24,63,246,.12)}
+.bub{border-radius:16px}
+.bub.me{background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+.bub.ai{background:rgba(24,63,246,.08);border-color:var(--edge);border-bottom-left-radius:6px}
+.chathead .x{border-radius:50%}
+.fab{box-shadow:0 10px 30px rgba(24,63,246,.45)}
+/* data sheet */
+#sheet .shbox div{border-radius:var(--r-sm)}
+@media(max-width:900px){.wrap{margin:0 12px}.below{margin:12px 12px 0}.panel{border-top:1px solid var(--edge)}.stage{border-radius:var(--r-md)}}
+@media(max-width:700px){.hud{left:8px;right:8px;bottom:8px}.views{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.views::-webkit-scrollbar{display:none}.views button{min-height:34px;padding:0 11px;font-size:13px}
+  .hud .msg{font-size:13px}.panel{padding:16px}.below>div{padding:16px}.top{padding-top:32px}.top .hbar{width:100%}.top .hbar #allm{margin-left:auto}}
+.tabs button,.views button,.seg button,.mcard .actions .btn{flex:none;white-space:nowrap}
+.below>div{align-self:start}
+.below .note dl{column-gap:0}.below .note dd{padding-left:14px}
+@media(max-width:700px){.top .hbar [data-demo]{display:none}.tabs{margin-inline:-4px}.tabs button{padding:0 12px}}
+@media print{.below>div,.panel,.stage{border:0;box-shadow:none;background:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}.parts{display:none}}
 </style>
 </head>
@@ -380,7 +486,7 @@ body.in-demo .fab{display:none}
 
 <section id="planner" aria-label="Vending shelf planner">
 <header class="top reveal">
-  <div><h2 class="ptitle">Vending shelf planner</h2>
+  <div><p class="kick">The planner</p><h2 class="ptitle">Vending shelf planner</h2>
   <p>Pusher and spiral shelves · heights in cm · <span id="railsum">54 slots over a 112 cm rail</span></p></div>
   <div class="hbar"><button type="button" class="btn" data-demo>▶ Watch the demo</button><b id="mname"></b><button type="button" class="btn" id="allm" hidden>← All machines</button></div>
 </header>
@@ -1664,11 +1770,11 @@ function renderDash(){
   spirals=null;spUnfit=[];
   $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dlist').hidden=false;
   $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine, answer a few questions about its shelves and products, and get the holes for every support rail. Or build one shelf by shelf, in the order you want.</p>
-  <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
+  <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><svg class="mico" viewBox="0 0 100 100" aria-hidden="true"><use href="#vmark"/></svg><h3>${esc(m.name)}</h3>
     <p class="sum">${m.holes||DEF.slots} holes · ${m.hasP?`${m.pushers} pusher shel${m.pushers===1?'f':'ves'}`:''}${m.hasP&&m.hasS?' · ':''}${m.hasS?`${m.spirals} spiral shel${m.spirals===1?'f':'ves'}`:''}</p>
-    ${m.hasP?`<p class="sum">Drinks: ${m.drinks.length}</p>`:''}${m.hasS?`<p class="sum">Snacks: ${m.snacks.length}</p>`:''}
+    <ul class="stats">${m.hasP?`<li>${m.drinks.length} drink${m.drinks.length===1?'':'s'}</li>`:''}${m.hasS?`<li>${m.snacks.length} snack${m.snacks.length===1?'':'s'}</li>`:''}</ul>
     ${delAsk===m.id?`<p class="warn" role="alert">Delete ${esc(m.name)}? Its shelves and products are removed from this device.</p><div class="actions"><button type="button" class="btn main" data-delyes="${m.id}">Yes, delete</button><button type="button" class="btn" data-delno="1">Keep it</button></div>`
-      :`<div class="actions"><button type="button" class="btn main" data-open="${m.id}">Open plan</button><button type="button" class="btn" data-edit="${m.id}">Edit</button><button type="button" class="btn" data-delm="${m.id}" aria-label="Delete ${esc(m.name)}">Delete</button></div>`}</div>`).join('')}
+      :`<div class="actions"><button type="button" class="btn main" data-open="${m.id}">Open plan</button><button type="button" class="btn" data-edit="${m.id}">Edit</button><button type="button" class="btn quiet" data-delm="${m.id}" aria-label="Delete ${esc(m.name)}">Delete</button></div>`}</div>`).join('')}
     <button type="button" class="mcard add" id="addm"><span>+</span>Add machine ${nextNo()}</button>
     <button type="button" class="mcard add" id="buildm"><span>&#9636;</span>Build a machine<small class="sum">shelf by shelf, your order</small></button></div>`;
 }
