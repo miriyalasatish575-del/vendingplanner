@@ -1846,8 +1846,21 @@ function fxTick(dt){
    e) through the glass, the lanes fill under warm light  f) pull back to the finished machine on a warm floor */
 const WIN=[[0,.13],[.13,.3],[.3,.46],[.46,.64],[.64,.84],[.84,1]];
 let SR=null,SS=null,SC=null;const SG={};
-/* the machine's own shelves when it has products on 3 or more, else the sample drinks planned with the same maths */
-function storyShelves(){const L=layout&&layout.shelves.filter(s=>s.items.length).length>=3?layout.shelves:plan(SAMPLE,null).shelves;return L.map(s=>({slot:s.slot,items:s.items}))}
+/* the story always shows a full showcase machine: three pusher shelves of UK drinks (every lane full, tallest at the bottom)
+   and two spiral shelves of snacks on top, each shelf in the hole the planner's own gap maths gives (the user's machine is never touched) */
+const SHOW_D=[[['Coke 500 ml',22.5,3],['Sprite 500 ml',22.5,2],['Water 500 ml',21,2],['Iced tea 500 ml',21,2]],
+  [['Sparkling water 330 ml',20,2],['Lucozade 380 ml',19,3],['Monster 500 ml can',16.8,2],['Orange juice 330 ml',15,2]],
+  [['Red Bull 250 ml can',13.4,2],['Coke 330 ml can',12.2,2],['Diet Coke 330 ml can',12.2,2],['Fanta 330 ml can',12.2,2],['Pepsi Max 330 ml can',12.2,1]]];
+const SHOW_S=[[['Walkers crisps',16,3],['Doritos',16,3],['Quavers',16,2],['Wotsits',16,2]],
+  [['KitKat',10,3],['Snickers',10,2],['Twix',10,2],['Galaxy',10,3]]];
+let showC=null;
+function storyShelves(){if(showC)return showC;const out=[],it=(r,sp)=>r.map(([name,h,lanes])=>({name,h,lanes,qty:lanes*(sp?SP_CAP:20),color:colorOf(name)}));
+  let slot=S.minSlot,last=null;
+  SHOW_D.forEach(r=>{const items=it(r,false),hh=Math.max(...items.map(i=>i.h));if(last)slot+=gap(last);out.push({slot,items});last=hh});
+  /* a spiral shelf hangs on a 7 cm rail instead of the 4.8 cm support rail: allow the difference, rounded up to whole holes */
+  const spExtra=Math.ceil((SPIRAL_RAIL-S.support)/P()-1e-9),spGap=gapTo(spTop(16),SPIRAL_RAIL);let prevSp=false;
+  SHOW_S.forEach(r=>{const ns=prevSp?slot+spGap:slot+gap(last)+spExtra;if(ns+Math.ceil(SPIRAL_SHELF/P())>S.slots)return;slot=ns;out.push({slot,items:it(r,true),sp:true});prevSp=true});
+  return showC=out}
 /* a dark studio with a few soft boxes, used as the reflection map so steel reads as steel */
 function studioEnv(r){if(!THREE.PMREMGenerator)return null;
   const es=new THREE.Scene();es.background=new THREE.Color('#050505');
@@ -1896,7 +1909,7 @@ function initStory(){
   SG.hm=hm;SG.lit=-1;SG.dim=dim;
   /* shelves and drinks from the planner's own data, tallest at the bottom */
   const lanes=[],shelfParts=[],keep=LOW?2:FX.storyBottles;
-  storyShelves().forEach(s=>{const g=shelfMesh({...s,row:0},false),sps=[];g.traverse(c=>{if(c.isSprite)sps.push(c)});sps.forEach(c=>c.parent.remove(c));
+  storyShelves().forEach(s=>{const g=s.sp?spiralMesh({...s,row:0}):shelfMesh({...s,row:0},false),sps=[];g.traverse(c=>{if(c.isSprite)sps.push(c)});sps.forEach(c=>c.parent.remove(c));
     g.position.y=shy(s.slot);const p=part(g);p.userData.shelf=true;shelfParts.push(p);const tr=g.userData.tray;
     (tr.userData.lanes||[]).forEach(l=>{l.items.splice(keep).forEach(x=>x.parent.remove(x));if(!l.items.length)return;
       l.items.forEach(x=>{x.userData.by=x.position.y;x.visible=false});if(l.pusher){l.pzF=l.zs(l.items.length-1)-l.r-.9;l.pusher.position.z=l.pz0}lanes.push(l)})});
@@ -1923,7 +1936,7 @@ function initStory(){
   const spot=new THREE.SpotLight('#fff4e0',2.2,320,.42,.55,1.2);spot.position.set(10,cy+120,190);spot.target=sp;SS.add(spot);SG.spot=spot;
   /* camera keyframes: [t, camera, target]; heights are from the machine's middle */
   SG.KEYS=[[0,[40,14,262],[-14,0,150]],[.11,[-6,6,226],[-14,0,150]],[.22,[230,70,560],[0,4,20]],[.3,[260,60,520],[0,0,0]],[.46,[-140,30,400],[0,0,0]],
-    [.51,[-330,10,150],[-W/2,0,0]],[.6,[-300,-12,90],[-W/2,-6,0]],[.65,[0,8,330],[0,-4,0]],[.73,[0,-4,140],[0,-10,0]],[.8,[14,-16,80],[0,-24,-8]],[.86,[14,-16,80],[0,-24,-8]],[1,[220,70,620],[0,0,0]]];
+    [.51,[-330,10,150],[-W/2,0,0]],[.6,[-300,-12,90],[-W/2,-6,0]],[.65,[0,8,330],[0,-4,0]],[.73,[0,-4,140],[0,-10,0]],[.8,[14,-16,80],[0,-24,-8]],[.86,[14,-16,80],[0,-24,-8]],[1,[150,46,440],[0,-4,0]]];
   const box2=cv.parentElement;let lw=0,lh=0;const rs=()=>{const w=box2.clientWidth,h=box2.clientHeight;if(!w||!h)return;
     /* phones: the address bar sliding in and out changes the height a little; ignore that so the view does not jump */
     if(w===lw&&Math.abs(h-lh)<160&&matchMedia('(pointer:coarse)').matches)return;lw=w;lh=h;SR.setSize(w,h,false);SC.aspect=w/h;SG.k=w/h<1?1+(1-w/h)*.6:1;
