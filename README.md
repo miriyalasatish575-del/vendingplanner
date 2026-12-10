@@ -94,12 +94,13 @@ one drink it holds and for each spiral shelf the one snack it holds, with their 
 opens. One product fills a whole shelf. A machine with fewer holes keeps the same 2.074 cm hole spacing, so its
 rail is shorter. Machines are saved in the browser on that device.
 
-**Build a machine** (on the dashboard) is the other way in: list the shelves from the bottom up, each
+**Add machine** opens one screen with three ways to start: 1 answer the questions above, 2 build it shelf by shelf,
+3 import a file or photo. **Build it shelf by shelf**: list the shelves from the bottom up, each
 one pusher or spiral with its product and height, in the order you want them. The app works out the
 hole for every shelf, either spreading the spare holes between the shelves or packing them from the
 bottom, and opens it in 3D.
 
-**Import a planogram** (on the dashboard) builds a machine from a file: Excel (.xlsx, .xls), CSV or
+**Import a file or photo** builds a machine from a file: Excel (.xlsx, .xls), CSV or
 PDF. The app finds the product list (brand, product, size, dimensions, shelf type, price, lanes, per
 lane) and, if the file has one, the planogram grid (one row per shelf, one cell per lane). Heights come
 from the dimensions, for example "53 mm dia x 165 mm" gives 16.5 cm. The check screen lists every

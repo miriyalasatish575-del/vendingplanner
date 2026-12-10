@@ -162,6 +162,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .mcard.add{border-style:dashed;align-items:center;justify-content:center;min-height:160px;cursor:pointer;font:700 17px Inter,sans-serif;color:var(--ink)}
 .mcard.add:hover{border-color:var(--red);color:var(--redink)}
 .mcard.add span{font-size:34px;line-height:1;color:var(--red)}
+.mcard.add.opt{border-style:solid;gap:6px;text-align:center}.mcard.add.opt span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px Oswald,sans-serif;color:#17130c;background:var(--brass)}
 .wiz{max-width:760px}
 .wiz .stepno{color:var(--mute);font-size:14px;font-weight:600;margin:0 0 4px}
 .wiz h2{font-size:clamp(24px,3vw,32px)}
@@ -1858,18 +1859,25 @@ let draft=null,step=0;
 const steps=()=>['type','count',...(draft.hasP?['drinks']:[]),...(draft.hasS?['snacks']:[])];
 const itemsSum=(a,w)=>a.length?a.map(i=>`${esc(i.name)} ${f1(i.h)} cm × ${i.qty}`).join(', '):`no ${w} yet`;
 let delAsk=null;  /* id of the machine whose Delete was pressed, asked in its card (browser pop-ups are blocked inside the artifact) */
+let addPick=false;
 function renderDash(){
   spirals=null;spUnfit=[];
   $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=true;$('#dlist').hidden=false;
-  $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine, answer a few questions about its shelves and products, and get the holes for every support rail. Or build one shelf by shelf, in the order you want.</p>
+  /* "Add machine" opens one screen with the three ways to start */
+  if(addPick){$('#dlist').innerHTML=`<p class="stepno">Add machine ${nextNo()}</p><h2>How do you want to start?</h2>
+    <p class="lede">Pick one. Every way ends with the same thing: the machine in 3D and the hole for every support rail.</p>
+    <div class="mgrid pick3">
+      <button type="button" class="mcard add opt" id="addm2"><span>1</span>Answer a few questions<small class="sum">pushers, spirals, holes, then one product per shelf</small></button>
+      <button type="button" class="mcard add opt" id="buildm"><span>2</span>Build it shelf by shelf<small class="sum">each shelf pusher or spiral, in your order</small></button>
+      <button type="button" class="mcard add opt" id="importm"><span>3</span>Import a file or photo<small class="sum">Excel, CSV, PDF or a photo of a planogram: products, sizes, brands</small></button></div>
+    <div class="actions"><button type="button" class="btn" id="addback">Back to my machines</button></div>`;const f=$('#addm2');if(f)f.focus();return}
+  $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine and get the hole for every support rail: answer a few questions, build it shelf by shelf, or import a file or photo.</p>
   <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
     <p class="sum">${m.holes||DEF.slots} holes · ${m.hasP?`${m.pushers} pusher shel${m.pushers===1?'f':'ves'}`:''}${m.hasP&&m.hasS?' · ':''}${m.hasS?`${m.spirals} spiral shel${m.spirals===1?'f':'ves'}`:''}</p>
     ${m.hasP?`<p class="sum">Drinks: ${m.drinks.length}</p>`:''}${m.hasS?`<p class="sum">Snacks: ${m.snacks.length}</p>`:''}
     ${delAsk===m.id?`<p class="warn" role="alert">Delete ${esc(m.name)}? Its shelves and products are removed from this device.</p><div class="actions"><button type="button" class="btn main" data-delyes="${m.id}">Yes, delete</button><button type="button" class="btn" data-delno="1">Keep it</button></div>`
       :`<div class="actions"><button type="button" class="btn main" data-open="${m.id}">Open plan</button><button type="button" class="btn" data-edit="${m.id}">Edit</button><button type="button" class="btn" data-delm="${m.id}" aria-label="Delete ${esc(m.name)}">Delete</button></div>`}</div>`).join('')}
-    <button type="button" class="mcard add" id="addm"><span>+</span>Add machine ${nextNo()}</button>
-    <button type="button" class="mcard add" id="buildm"><span>&#9636;</span>Build a machine<small class="sum">shelf by shelf, your order</small></button>
-    <button type="button" class="mcard add" id="importm"><span>&#8679;</span>Import a planogram<small class="sum">Excel, CSV or PDF: products, sizes, brands</small></button></div>`;
+    <button type="button" class="mcard add" id="addm"><span>+</span>Add machine ${nextNo()}<small class="sum">questions, shelf by shelf, or a file or photo</small></button></div>`;
 }
 /* lowest number no machine uses yet, so deleting Machine 1 frees "Machine 1" again */
 const nextNo=()=>{let n=1;while(machines.some(m=>m.name.trim().toLowerCase()===`machine ${n}`))n++;return n};
@@ -1924,9 +1932,11 @@ $('#dsetup').addEventListener('click',e=>{const t=e.target.closest('button');if(
     if(old&&((old.holes||54)!==d.holes||old.pushers!==d.pushers||JSON.stringify(old.drinks)!==JSON.stringify(d.drinks)||old.hasS!==d.hasS||old.spirals!==d.spirals||JSON.stringify(old.snacks)!==JSON.stringify(d.snacks))){d.layout=null;d.spLayout=null}
     if(i>=0)machines[i]=d;else machines.push(d);saveM();openMachine(d.id)}});
 $('#dlist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delm&&!t.dataset.delno&&!t.dataset.delyes)delAsk=null;
-  if(t.id==='addm')return startSetup(null);
-  if(t.id==='buildm')return startBuild();
-  if(t.id==='importm')return startImport();
+  if(t.id==='addm'){addPick=true;return renderDash()}
+  if(t.id==='addback'){addPick=false;renderDash();const a=$('#addm');if(a)a.focus();return}
+  if(t.id==='addm2'){addPick=false;return startSetup(null)}
+  if(t.id==='buildm'){addPick=false;return startBuild()}
+  if(t.id==='importm'){addPick=false;return startImport()}
   if(t.dataset.open)return openMachine(t.dataset.open);
   if(t.dataset.edit){const m=machines.find(x=>x.id===t.dataset.edit);return m.build?startBuild(m):startSetup(m)}
   if(t.dataset.delm){delAsk=t.dataset.delm;renderDash();const y=document.querySelector(`[data-delyes]`);if(y)y.focus();return}
