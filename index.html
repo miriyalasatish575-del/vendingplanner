@@ -172,6 +172,12 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .pick button[aria-pressed=true]::after{content:"Selected";font:700 12px Inter,sans-serif;color:var(--redink)}
 .wiz .row{max-width:520px}
 .hbar{display:flex;align-items:center;gap:12px}
+.wiz.imp{max-width:1100px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 20px;margin:12px 0;border:2px dashed var(--line);border-radius:10px;background:var(--field);cursor:pointer;color:var(--ink);font-size:16px}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--red)}.drop b{color:var(--redink);font-size:18px}.drop small{color:var(--mute);max-width:60ch;font-size:13px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.imptab td{font-size:14px;vertical-align:middle}.imptab tr.need td{background:rgba(255,155,122,.08)}.imptab tr.need input{border-color:var(--warn)}.imptab .ih{width:6em}
+.impsh{margin:0 0 8px;padding-left:22px;color:var(--mute);font-size:14px}.impsh li{margin:3px 0}.impsh b{color:var(--ink)}
 .hbar b{font-size:17px}
 /* ================= brand layer =================
    palette #0B0B0C ground, graphite and brushed steel, #C8913F brass accent, #1F4D3F emerald, #EDEAE4 text; Oswald capitals for headings, Inter body */
@@ -392,6 +398,7 @@ body.in-demo .fab{display:none}
   <div id="dlist"></div>
   <div id="dsetup" class="wiz" hidden></div>
   <div id="dbuild" class="wiz" hidden></div>
+  <div id="dimp" class="wiz imp" hidden></div>
 </section>
 
 <div id="planbody" hidden>
@@ -1619,7 +1626,7 @@ function renderBuild(){const b=bd;
     <div class="scroll"><table class="ptable"><thead><tr><th>Shelf</th><th>Type</th><th>Product</th><th>Height cm</th><th></th></tr></thead><tbody>${b.rows.map((r,i)=>`<tr data-b="${i}">
       <td>${i+1}${i===0?' (bottom)':i===b.rows.length-1&&i?' (top)':''}</td>
       <td><select class="bt" aria-label="Type of shelf ${i+1}"><option value="pusher"${r.type==='pusher'?' selected':''}>Pusher (drink)</option><option value="spiral"${r.type==='spiral'?' selected':''}>Spiral (snack)</option></select></td>
-      <td><input type="text" class="bn" value="${esc(r.name)}" placeholder="${r.type==='spiral'?'e.g. Walkers crisps':'e.g. Coke 330 ml can'}" aria-label="Product on shelf ${i+1}"></td>
+      <td>${r.items?`<span class="sum">${esc(r.name)}</span>`:`<input type="text" class="bn" value="${esc(r.name)}" placeholder="${r.type==='spiral'?'e.g. Walkers crisps':'e.g. Coke 330 ml can'}" aria-label="Product on shelf ${i+1}">`}</td>
       <td><input type="number" class="bh n" step="0.1" min="0" value="${r.h||''}" aria-label="Height cm, shelf ${i+1}"></td>
       <td><button type="button" class="del" aria-label="Remove shelf ${i+1}">×</button></td></tr>`).join('')}</tbody></table></div>
     <div class="actions"><button type="button" class="btn" id="baddp">Add a pusher shelf</button><button type="button" class="btn" id="badds">Add a spiral shelf</button></div>
@@ -1647,11 +1654,126 @@ $('#dbuild').addEventListener('click',e=>{const t=e.target.closest('button');if(
     if(r.err||r.short){$('#bwarn').textContent=r.err||'These shelves don\'t fit in the machine. Remove a shelf or use shorter products.';return}
     const b=bd,drinks=[],snacks=[],shelves=[],sps=[];
     r.it.forEach((x,i)=>{const sp=x.kind==='spiral',name=(x.r.name||'').trim()||`${sp?'Snack':'Drink'} ${(sp?snacks:drinks).length+1}`,color=PAL[i%PAL.length];
+      /* an imported shelf: several products, each on its own lanes, with brand, size and price kept for the data sheet */
+      if(x.r.items){const its=x.r.items.map((it,j)=>({name:it.name,h:it.h,lanes:it.lanes,qty:it.lanes*(it.per||(sp?SP_CAP:per())),color:PAL[(i*3+j)%PAL.length],brand:it.brand||'',price:it.price||null,size:it.size||'',dims:it.dims||''}));
+        its.forEach(it=>{const L=sp?snacks:drinks,o=L.find(z=>z.name===it.name&&z.h===it.h);if(o)o.qty+=it.qty;else L.push({name:it.name,h:it.h,qty:it.qty})});
+        if(sp)sps.push({slot:x.k,h:x.r.h,used:its.reduce((a,b)=>a+b.lanes,0),items:its});else shelves.push({slot:x.k,hl:false,items:its});return}
       if(sp){snacks.push({name,h:x.r.h,qty:SP_FULL()});sps.push({slot:x.k,h:x.r.h,used:SP_LANES,items:[{name,h:x.r.h,lanes:SP_LANES,qty:SP_FULL(),color}]})}
       else{drinks.push({name,h:x.r.h,qty:P_FULL()});shelves.push({slot:x.k,hl:false,items:[{name,h:x.r.h,lanes:S.lanes,qty:P_FULL(),color}]})}});
-    const m={id:b.id,name:b.name.trim()||`Machine ${nextNo()}`,holes:b.holes,hasP:drinks.length>0,hasS:snacks.length>0,pushers:drinks.length||Math.min(S.owned,6),spirals:snacks.length||2,
-      drinks,snacks,layout:{shelves},spLayout:sps,build:{pack:b.pack,rows:b.rows.map(({type,name,h})=>({type,name,h}))}};
+    const m={id:b.id,name:b.name.trim()||`Machine ${nextNo()}`,holes:b.holes,hasP:drinks.length>0,hasS:snacks.length>0,pushers:shelves.length||Math.min(S.owned,6),spirals:sps.length||2,
+      drinks,snacks,layout:{shelves},spLayout:sps,build:{pack:b.pack,rows:b.rows.map(({type,name,h,items})=>items?{type,name,h,items}:{type,name,h})}};
     const at=machines.findIndex(x=>x.id===m.id);if(at>=0)machines[at]=m;else machines.push(m);saveM();bd=null;openMachine(m.id)}});
+
+/* ---------- import a planogram: Excel, CSV or PDF in, a built machine out ----------
+   Reads the product list (brand, product, size, dimensions, shelf type, price, per lane, lanes) and, if the file has one,
+   the planogram (one row per shelf, one column per lane). Each product's height comes from its dimensions (the tallest side,
+   or the height of a "dia x height" can). The shelves then go through the same build maths as "Build a machine". */
+let imp=null;
+const LIBS={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
+const clean=v=>v==null?'':String(v).replace(/\s+/g,' ').trim();
+const toks=s=>clean(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!/^(the|and|with|bar|drink|natural|core|hydration|liquid|sachets|impulse|\d+(g|ml|mm))$/.test(w));
+/* height in cm from a dimensions text: "53 mm dia x 165 mm" -> 16.5, "95 x 40 x 18 mm" -> 9.5, "20 cm" -> 20 */
+function heightOf(t){t=clean(t).toLowerCase();if(!t)return 0;const nums=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(!nums.length)return 0;
+  const unit=/\bcm\b/.test(t)?1:/\bmm\b/.test(t)?.1:Math.max(...nums)>40?.1:1;
+  const dia=t.match(/(\d+(?:\.\d+)?)\s*(?:mm|cm)?\s*(?:dia|ø|diameter)\w*\s*[x×]\s*(\d+(?:\.\d+)?)/);
+  return Math.round((dia?+dia[2]:Math.max(...nums))*unit*10)/10}
+const typeOf=t=>/spiral/i.test(t||'')?'spiral':/pusher|drink|can|bottle/i.test(t||'')?'pusher':'';
+/* the header row of a product list, and which column holds what */
+function findList(rows){for(let r=0;r<Math.min(rows.length,15);r++){const h=rows[r].map(c=>clean(c).toLowerCase());
+    const col=re=>h.findIndex(x=>re.test(x));const name=col(/^(product|item|name|sku|description)/);
+    if(name<0)continue;const dims=col(/dimension|dims|size \(|l ?x ?w|measure/),ht=col(/^height/),type=col(/shelf type|^type|shelf/);
+    if(dims<0&&ht<0&&type<0)continue;
+    return {r,name,dims,ht,type,brand:col(/^brand/),size:col(/^(weight|size|volume)/),price:col(/price/),per:col(/pitch|per lane|capacity|depth/),lanes:col(/^#$|lanes|facings|columns|qty/),slot:col(/^slot/)}}
+  return null}
+function readList(rows,m){const out=[];for(let r=m.r+1;r<rows.length;r++){const g=i=>i>=0?rows[r][i]:null,name=clean(g(m.name));if(!name)continue;
+    const brand=clean(g(m.brand)),dims=clean(g(m.dims)),h=+g(m.ht)>0?+g(m.ht):heightOf(dims),kind=typeOf(clean(g(m.type)));
+    out.push({brand,name:brand&&!name.toLowerCase().startsWith(brand.toLowerCase())?`${brand} ${name}`:name,size:clean(g(m.size)),dims,h,hFile:h,
+      kind:kind||'pusher',typeText:clean(g(m.type)),wide:/double/i.test(clean(g(m.type))),price:+g(m.price)||null,per:Math.round(+g(m.per))||null,lanes:Math.max(1,Math.round(+g(m.lanes))||1)})}
+  return out}
+/* planogram rows: "Spirals | SKU | product | product ...", then Price / Pitch / QTY rows under it; a blank cell after a product = the same product, wider */
+function readGrid(rows){const shelves=[];let title='';
+  for(let r=0;r<rows.length;r++){const a=clean(rows[r][0]),b=clean(rows[r][1]);if(!title&&a&&!/spiral|pusher/i.test(a))title=a;
+    if(!/spiral|pusher/i.test(a)||!/sku/i.test(b))continue;
+    const kind=typeOf(a),cells=rows[r].slice(2,2+(kind==='spiral'?SP_LANES:S.lanes)).map(clean),last=cells.reduce((x,c,i)=>c?i:x,-1),info={};
+    for(let q=r+1;q<Math.min(rows.length,r+7);q++){const l=clean(rows[q][1]).toLowerCase();if(/sku/.test(l)||clean(rows[q][0]))break;if(/price|pitch|qty/.test(l))info[l.replace(/[^a-z]/g,'')]=rows[q].slice(2)}
+    const lanes=[];for(let i=0;i<=last;i++){if(cells[i])lanes.push({name:cells[i],w:1,per:Math.round(+(info.pitch||info.qty||[])[i])||null,price:+(info.price||[])[i]||null});else if(lanes.length)lanes[lanes.length-1].w++}
+    if(lanes.length)shelves.push({kind,lanes})}
+  return {title,shelves}}
+/* match a planogram name to the product list: same brand first word, most words in common */
+/* two words match when they share their first 5 letters (creaming / cream soda, immune / immunity) */
+const sameW=(a,b)=>a===b||(a.length>=5&&b.length>=5?a.slice(0,5)===b.slice(0,5):(a.length>=4&&b.startsWith(a))||(b.length>=4&&a.startsWith(b)));
+function matchProd(name,list){const t=toks(name),b=t[0];let best=null,bs=0,tie=false;
+  list.forEach(p=>{const pt=toks(p.name);let s=pt.filter(w=>t.some(x=>sameW(w,x))).length;if(pt[0]===b)s+=.5;if(s>bs){bs=s;best=p;tie=false}else if(s===bs)tie=true});
+  return bs>=1.5&&!(tie&&bs<2.5)?best:null}
+async function readBook(file){const ext=(file.name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer();
+  if(ext==='pdf'){if(!window.pdfjsLib)await loadJS(LIBS.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
+    const doc=await pdfjsLib.getDocument({data:buf}).promise,rows=[];
+    for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent(),lines={};
+      tc.items.forEach(it=>{if(!it.str.trim())return;const y=Math.round(it.transform[5]/3);(lines[y]=lines[y]||[]).push([it.transform[4],it.str])});
+      Object.keys(lines).map(Number).sort((a,b)=>b-a).forEach(y=>{const cs=lines[y].sort((a,b)=>a[0]-b[0]),row=[];let lx=-99;
+        cs.forEach(([x,s])=>{if(row.length&&x-lx<14)row[row.length-1]+=' '+s;else row.push(s);lx=x+s.length*4});rows.push(row)})}
+    return [{name:file.name,rows}]}
+  if(!window.XLSX)await loadJS(LIBS.xlsx);
+  const wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,blankrows:true})}))}
+function parseBook(sheets,fname){let list=[],grid=null,title='';
+  sheets.forEach(s=>{const m=findList(s.rows);if(m&&!list.length)list=readList(s.rows,m);const g=readGrid(s.rows);if(g.shelves.length&&!grid){grid=g.shelves;title=g.title}});
+  /* products only in the planogram get a row in the list too (no size yet) */
+  const prods=[...list];
+  if(grid)grid.forEach(sh=>sh.lanes.forEach(l=>{let p=matchProd(l.name,prods);
+    if(!p){p={brand:'',name:l.name,size:'',dims:'',h:0,hFile:0,kind:sh.kind,typeText:sh.kind,price:l.price,per:l.per,lanes:0,fromGrid:true};prods.push(p)}l.p=p}));
+  return {name:title||fname.replace(/\.[^.]+$/,''),prods,grid,mode:grid?'grid':'list'}}
+/* shelves, bottom up: from the planogram as drawn (its top row is the top shelf), or worked out from the list (tallest at the bottom, snacks on top) */
+function impShelves(I){
+  if(I.mode==='grid'&&I.grid)return I.grid.slice().reverse().map(sh=>({kind:sh.kind,items:sh.lanes.reduce((a,l)=>{const z=a[a.length-1];
+    /* neighbouring lanes with the same product become one entry: "Cadence Cola ×3" */
+    if(z&&z.p===l.p)z.lanes+=l.w;else a.push({p:l.p,lanes:l.w,per:l.per||l.p.per});return a},[])}));
+  const out=[];['pusher','spiral'].forEach(kind=>{const cap=kind==='spiral'?SP_LANES:S.lanes;let cur=null;
+    I.prods.filter(p=>p.kind===kind&&!p.fromGrid).sort((a,b)=>b.h-a.h).forEach(p=>{let left=p.lanes;
+      while(left>0){if(!cur||cur.used>=cap){cur={kind,items:[],used:0};out.push(cur)}const n=Math.min(left,cap-cur.used);cur.items.push({p,lanes:n,per:p.per});cur.used+=n;left-=n}});cur=null});
+  return out}
+const shelfH=sh=>Math.max(0,...sh.items.map(i=>i.p.h||0));
+function startImport(){imp={stage:'pick'};$('#dlist').hidden=true;$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=false;renderImport();toPlanner()}
+function renderImport(){const I=imp,box=$('#dimp');
+  if(I.stage==='pick'){box.innerHTML=`<p class="stepno">Import a planogram</p><h2>Upload your product list or planogram</h2>
+    <p class="lede">Excel (.xlsx, .xls), CSV or PDF. The app reads every product's brand, size and dimensions, works out its height, builds the shelves and finds the hole for every support rail.</p>
+    <label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xls,.csv,.pdf"><b>Choose a file</b> or drop it here<small>Columns it looks for: Brand, Product, Weight or size, Dimensions (L x W x D, or dia x height), Shelf type (pusher or spiral), Price, Pitch (per lane), # (lanes). A planogram sheet with one row per shelf is used as drawn.</small></label>
+    <p class="warn" id="ierr" role="alert">${esc(I.err||'')}</p>
+    <div class="actions"><button type="button" class="btn" id="icancel">Cancel</button></div>`;return}
+  const sh=impShelves(I),miss=I.prods.filter(p=>!(p.h>0)&&sh.some(s=>s.items.some(i=>i.p===p)));
+  box.innerHTML=`<p class="stepno">Import a planogram · ${esc(I.file)}</p><h2>Check the products</h2>
+    <p class="lede">Heights come from the dimensions in your file. Fill in any that are missing (marked in orange), then work out the holes.</p>
+    <div class="row"><div><label for="iname">Machine name</label><input type="text" id="iname" value="${esc(I.name)}"></div></div>
+    ${I.grid?`<div class="seg" role="group" aria-label="Shelves from"><button type="button" id="igrid" aria-pressed="${I.mode==='grid'}">Shelves as in the planogram (${I.grid.length})</button><button type="button" id="ilist" aria-pressed="${I.mode==='list'}">Work them out from the product list</button></div>`:''}
+    <div class="scroll"><table class="ptable imptab"><thead><tr><th>Brand</th><th>Product</th><th>Size</th><th>Dimensions</th><th>Height cm</th><th>Shelf</th><th class="num">Lanes</th><th class="num">Per lane</th><th class="num">Price</th></tr></thead><tbody>
+    ${I.prods.map((p,i)=>{const used=sh.reduce((a,s)=>a+s.items.filter(x=>x.p===p).reduce((b,x)=>b+x.lanes,0),0);if(!used)return '';
+      return `<tr data-i="${i}"${p.h>0?'':' class="need"'}><td>${esc(p.brand)}</td><td>${esc(p.name)}</td><td>${esc(p.size)}</td><td>${esc(p.dims)||'<span class="warn">not given</span>'}</td>
+      <td><input type="number" class="ih n" step="0.1" min="0" value="${p.h||''}" aria-label="Height cm, ${esc(p.name)}"></td><td>${p.kind==='spiral'?'Spiral':'Pusher'}${p.wide?' (double)':''}</td>
+      <td class="num">${used}</td><td class="num">${p.per||'–'}</td><td class="num">${p.price?'£'+p.price.toFixed(2):'–'}</td></tr>`}).join('')}</tbody></table></div>
+    <h3 style="margin:16px 0 6px">Shelves, bottom to top</h3>
+    <ol class="impsh">${sh.map(s=>`<li><b>${s.kind==='spiral'?'Spiral':'Pusher'}</b> · ${s.items.map(x=>`${esc(x.p.name)} ×${x.lanes}`).join(', ')} · tallest ${shelfH(s)?f1(shelfH(s))+' cm':'<span class="warn">height missing</span>'}</li>`).join('')}</ol>
+    <p class="warn" id="ierr" role="alert">${miss.length?`${miss.length} product${miss.length===1?' has':'s have'} no height yet.`:''}</p>
+    <div class="actions"><button type="button" class="btn" id="iback">Choose another file</button><button type="button" class="btn" id="icancel">Cancel</button><button type="button" class="btn main" id="igo">Work out the holes</button></div>`}
+async function impFile(f){if(!f)return;imp={stage:'pick'};renderImport();$('#ierr').textContent='Reading '+f.name+'…';
+  try{const I=parseBook(await readBook(f),f.name);if(!I.prods.length)throw new Error('none');imp={...I,stage:'check',file:f.name};renderImport()}
+  catch(e){imp={stage:'pick',err:e.message==='none'?`No products found in ${f.name}. It needs a header row with a Product (or Name or SKU) column and a Dimensions, Height or Shelf type column.`:`Could not read ${f.name}. Try saving it as .xlsx or .csv.`};renderImport()}}
+$('#dimp').addEventListener('change',e=>{if(e.target.id==='ifile')impFile(e.target.files[0])});
+$('#dimp').addEventListener('dragover',e=>{if(e.target.closest('#idrop')){e.preventDefault();e.target.closest('#idrop').classList.add('over')}});
+$('#dimp').addEventListener('dragleave',e=>{const d=e.target.closest('#idrop');if(d)d.classList.remove('over')});
+$('#dimp').addEventListener('drop',e=>{if(!e.target.closest('#idrop'))return;e.preventDefault();impFile(e.dataTransfer.files[0])});
+$('#dimp').addEventListener('input',e=>{const t=e.target;if(t.id==='iname')imp.name=t.value;
+  if(t.classList.contains('ih')){const p=imp.prods[+t.closest('tr').dataset.i];p.h=+t.value||0;t.closest('tr').classList.toggle('need',!(p.h>0));
+    const sh=impShelves(imp),miss=imp.prods.filter(q=>!(q.h>0)&&sh.some(s=>s.items.some(i=>i.p===q))).length;$('#ierr').textContent=miss?`${miss} product${miss===1?' has':'s have'} no height yet.`:''}});
+$('#dimp').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='icancel'){imp=null;renderDash();return}
+  if(t.id==='iback'){imp={stage:'pick'};renderImport();return}
+  if(t.id==='igrid'||t.id==='ilist'){imp.mode=t.id==='igrid'?'grid':'list';renderImport();return}
+  if(t.id==='igo'){const sh=impShelves(imp);if(sh.some(s=>!shelfH(s))){$('#ierr').textContent='Give a height to at least one product on every shelf first.';return}
+    /* hand over to "Build a machine": one row per shelf, with its products and lanes */
+    bd={id:Date.now().toString(36),name:clean(imp.name)||`Machine ${nextNo()}`,holes:S.slots,pack:false,
+      rows:sh.map(s=>({type:s.kind,name:s.items.map(x=>`${x.p.name} ×${x.lanes}`).join(', '),h:shelfH(s),
+        items:s.items.map(x=>({name:x.p.name,brand:x.p.brand,h:x.p.h||shelfH(s),lanes:x.lanes,per:x.per||null,price:x.p.price,size:x.p.size,dims:x.p.dims}))}))};
+    imp=null;$('#dimp').hidden=true;$('#dbuild').hidden=false;renderBuild();toPlanner()}});
 
 const saveM=()=>{try{localStorage.setItem('vsp-m',JSON.stringify(machines))}catch(e){}};
 function syncM(){const m=machines.find(x=>x.id===curM);if(!m)return;m.drinks=products.map(({name,h,qty})=>({name,h,qty}));m.layout=layout;m.spLayout=spirals;saveM()}
@@ -1665,7 +1787,7 @@ const itemsSum=(a,w)=>a.length?a.map(i=>`${esc(i.name)} ${f1(i.h)} cm × ${i.qty
 let delAsk=null;  /* id of the machine whose Delete was pressed, asked in its card (browser pop-ups are blocked inside the artifact) */
 function renderDash(){
   spirals=null;spUnfit=[];
-  $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dlist').hidden=false;
+  $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=true;$('#dlist').hidden=false;
   $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine, answer a few questions about its shelves and products, and get the holes for every support rail. Or build one shelf by shelf, in the order you want.</p>
   <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
     <p class="sum">${m.holes||DEF.slots} holes · ${m.hasP?`${m.pushers} pusher shel${m.pushers===1?'f':'ves'}`:''}${m.hasP&&m.hasS?' · ':''}${m.hasS?`${m.spirals} spiral shel${m.spirals===1?'f':'ves'}`:''}</p>
@@ -1673,7 +1795,8 @@ function renderDash(){
     ${delAsk===m.id?`<p class="warn" role="alert">Delete ${esc(m.name)}? Its shelves and products are removed from this device.</p><div class="actions"><button type="button" class="btn main" data-delyes="${m.id}">Yes, delete</button><button type="button" class="btn" data-delno="1">Keep it</button></div>`
       :`<div class="actions"><button type="button" class="btn main" data-open="${m.id}">Open plan</button><button type="button" class="btn" data-edit="${m.id}">Edit</button><button type="button" class="btn" data-delm="${m.id}" aria-label="Delete ${esc(m.name)}">Delete</button></div>`}</div>`).join('')}
     <button type="button" class="mcard add" id="addm"><span>+</span>Add machine ${nextNo()}</button>
-    <button type="button" class="mcard add" id="buildm"><span>&#9636;</span>Build a machine<small class="sum">shelf by shelf, your order</small></button></div>`;
+    <button type="button" class="mcard add" id="buildm"><span>&#9636;</span>Build a machine<small class="sum">shelf by shelf, your order</small></button>
+    <button type="button" class="mcard add" id="importm"><span>&#8679;</span>Import a planogram<small class="sum">Excel, CSV or PDF: products, sizes, brands</small></button></div>`;
 }
 /* lowest number no machine uses yet, so deleting Machine 1 frees "Machine 1" again */
 const nextNo=()=>{let n=1;while(machines.some(m=>m.name.trim().toLowerCase()===`machine ${n}`))n++;return n};
@@ -1730,6 +1853,7 @@ $('#dsetup').addEventListener('click',e=>{const t=e.target.closest('button');if(
 $('#dlist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delm&&!t.dataset.delno&&!t.dataset.delyes)delAsk=null;
   if(t.id==='addm')return startSetup(null);
   if(t.id==='buildm')return startBuild();
+  if(t.id==='importm')return startImport();
   if(t.dataset.open)return openMachine(t.dataset.open);
   if(t.dataset.edit){const m=machines.find(x=>x.id===t.dataset.edit);return m.build?startBuild(m):startSetup(m)}
   if(t.dataset.delm){delAsk=t.dataset.delm;renderDash();const y=document.querySelector(`[data-delyes]`);if(y)y.focus();return}

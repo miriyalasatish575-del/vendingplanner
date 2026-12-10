@@ -99,5 +99,14 @@ one pusher or spiral with its product and height, in the order you want them. Th
 hole for every shelf, either spreading the spare holes between the shelves or packing them from the
 bottom, and opens it in 3D.
 
+**Import a planogram** (on the dashboard) builds a machine from a file: Excel (.xlsx, .xls), CSV or
+PDF. The app finds the product list (brand, product, size, dimensions, shelf type, price, lanes, per
+lane) and, if the file has one, the planogram grid (one row per shelf, one cell per lane). Heights come
+from the dimensions, for example "53 mm dia x 165 mm" gives 16.5 cm. The check screen lists every
+product, marks any without a height so you can type it in, and lets you keep the shelves as drawn in
+the planogram or have the app work them out from the product list. Then "Work out the holes" uses the
+same gap maths as Build a machine and opens the machine in 3D, with the brand, size and price on the
+final data sheet. Excel and PDF reading use SheetJS and pdf.js, loaded only when you import.
+
 `machine-drawing.pdf` is the mechanical drawing and `pusher-height-drawing.pdf` shows the support
 rail and pusher heights from the side.
