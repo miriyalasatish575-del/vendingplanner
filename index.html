@@ -1982,21 +1982,25 @@ const DSTEPS=[
  {n:'Helper chat',el:'#chatbox',say:`Need a quick answer? The helper chat answers short questions with numbers, like: 20 Coke, 12 centimetres, where?`,
   act:async()=>{closeSheet();openChat();answer('20 Coke 12 cm, where?')}},
  {n:'Done',el:null,say:`That is every feature. Close the demo, and your own machines come back. Happy planning!`,act:async()=>{closeChat()}}];
+/* ?fast in the address: a short demo (about 1:40) with quicker voice, for screen recordings */
+const DFAST=/[?&]fast\b/.test(location.search),DSHORT={"Welcome": "Welcome to Vendly. Here is every feature, fast.", "Your machines": "All your machines live here. Add one in a few taps.", "Open a machine": "This sample has three pusher shelves and one spiral shelf.", "The 3D machine": "The machine in 3D, at true scale. Drag to turn, pinch to zoom.", "View buttons": "Jump to front, angle, side or close-up.", "Pull a shelf out": "Tap a shelf to pull it out and see its checks.", "Hole up and down": "Hole up and down move one shelf, and warn if drinks touch.", "What fits": "This table shows what fits a few holes up or down.", "Look at a bottle": "Tap a bottle to see its height, lanes and hole.", "Back to the machine": "Tap empty space to glide back.", "Add a shelf in a hole": "Right-click a hole, or press Add a shelf here, to add a shelf.", "Remove a shelf": "Remove takes a shelf out again.", "Measure": "Measure shows real sizes and the gap between holes.", "Support rails only": "Support rails only checks every rail gap for you.", "Next shelf": "Next shelf tells you where the shelf above goes.", "Fill machine": "List your drinks, or paste a whole list.", "Work out shelves": "Work out shelves fills every lane, tallest at the bottom.", "Set up the machine": "Set up machine like this saves the plan.", "Pick a hole": "Pick a hole lets you choose the hole yourself.", "Leftovers": "Leftovers finds a spot for one more product.", "Measurements": "Measurements holds your machine's sizes. Change one, and everything updates.", "Machine now": "Machine now lists every shelf, from the bottom to the top.", "Final data sheet": "The final data sheet prints, saves as a PDF, or goes to Excel.", "Helper chat": "And the helper answers quick questions with numbers.", "Done": "That is Vendly, built by Miriyala Satish. Thank you!"};
+if(DFAST)DSTEPS.forEach(st=>{if(DSHORT[st.n])st.say=DSHORT[st.n]});
+const DW=x=>DFAST?Math.round(x*.4):x;
 function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/en-GB/i.test(x.lang)&&/natural|google|sonia|libby|hazel|female/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
-function sayLine(text){return new Promise(res=>{const est=text.split(/\s+/).length*400+700;let g;const done=()=>{clearTimeout(g);res()};
+function sayLine(text){return new Promise(res=>{const est=text.split(/\s+/).length*(DFAST?330:400)+(DFAST?300:700);let g;const done=()=>{clearTimeout(g);res()};
   if(!dm.voice||!('speechSynthesis' in window)){g=setTimeout(done,est);return}
-  const u=new SpeechSynthesisUtterance(text),v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=1;u.onend=u.onerror=done;g=setTimeout(done,est*2.2+3000);speechSynthesis.speak(u)})}
+  const u=new SpeechSynthesisUtterance(text),v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=DFAST?1.2:1;u.onend=u.onerror=done;g=setTimeout(done,est*2.2+3000);speechSynthesis.speak(u)})}
 /* captions follow the voice one sentence at a time */
 async function speak(text,tok){const lines=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text];
-  for(const l of lines){if(!live(tok))return;$('#dcap').textContent=l.trim();await sayLine(l.trim());if(!live(tok))return;await dwait(150)}}
+  for(const l of lines){if(!live(tok))return;$('#dcap').textContent=l.trim();await sayLine(l.trim());if(!live(tok))return;await dwait(DW(150))}}
 function demoUI(){const i=dm.i;$('#dnum').textContent=`${Math.min(i+1,DSTEPS.length)} / ${DSTEPS.length}`;$('#dname').textContent=(DSTEPS[i]||DSTEPS[DSTEPS.length-1]).n;$('#dprog').style.width=(Math.min(i+1,DSTEPS.length)/DSTEPS.length*100)+'%';
   const p=$('#dplay');p.textContent=dm.playing?'❚❚':'▶';p.setAttribute('aria-label',dm.playing?'Pause':'Play')}
 async function demoGo(i){if(!dm)return;if(i>=DSTEPS.length){demoPause();$('#dcap').textContent='Demo finished. Press Close demo to get your own machines back.';return}
   dm.i=Math.max(0,i);const tok=++dm.tok,st=DSTEPS[dm.i];if('speechSynthesis' in window)speechSynthesis.cancel();demoUI();dm.el=null;$('#dcap').textContent=((st.say.match(/[^.!?]+[.!?]+/)||[st.say])[0]).trim();
   const act=(async()=>{try{if(st.act)await st.act(tok)}catch(e){}})();
-  await dwait(350);if(!live(tok))return;dm.el=st.el;
+  await dwait(DW(350));if(!live(tok))return;dm.el=st.el;
   await Promise.all([act,speak(st.say,tok)]);
-  if(!live(tok)||!dm.playing)return;await dwait(600);if(live(tok)&&dm.playing)demoGo(dm.i+1)}
+  if(!live(tok)||!dm.playing)return;await dwait(DW(600));if(live(tok)&&dm.playing)demoGo(dm.i+1)}
 function demoPause(){if(!dm)return;dm.playing=false;dm.tok++;if('speechSynthesis' in window)speechSynthesis.cancel();demoUI()}
 function startDemo(){if(dm)return;
   try{const o={};DKEYS.forEach(k=>o[k]=localStorage.getItem(k));localStorage.setItem(DBK,JSON.stringify(o))}catch(e){}
