@@ -1872,19 +1872,20 @@ function studioEnv(r){if(!THREE.PMREMGenerator)return null;
   pl(14,6,'#ffffff',0,10,0,Math.PI/2,0);pl(2,12,'#d9dce0',-10,2,-2,0,Math.PI/2);pl(2,12,'#b9bcc2',10,2,2,0,-Math.PI/2);pl(16,1.6,'#c8913f',0,-6,-9,0,0);pl(6,3,'#fff1dc',0,3,10,0,Math.PI);
   const g=new THREE.PMREMGenerator(r),t=g.fromScene(es,.04).texture;g.dispose();return t}
 /* the LED screen on the door: Vendly, a menu of drinks and snacks, and the call to plan */
-function screenTex(){const c=document.createElement('canvas');c.width=512;c.height=800;const x=c.getContext('2d'),W=512,H=800;
+function screenTex(){const c=document.createElement('canvas');c.width=512;c.height=800;drawScreen(c.getContext('2d'),-1);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.userData={x:c.getContext('2d')};return t}
+/* hi: the menu tile lit up right now (it moves along, like a real screen) */
+function drawScreen(x,hi){const W=512,H=800;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#141417');g.addColorStop(1,'#060607');x.fillStyle=g;x.fillRect(0,0,W,H);
   drawMark(x,W/2-56,40,112,'#E0B467');
   x.textAlign='center';x.fillStyle='#EDEAE4';x.font='700 64px Oswald, Inter, sans-serif';x.fillText('VENDLY',W/2,215);
   x.fillStyle='#E0B467';x.font='600 22px Inter, sans-serif';x.fillText('PLAN EVERY SHELF · FILL EVERY LANE',W/2,252);
   const tiles=['Coke 500 ml','Sprite 500 ml','Water 500 ml','Lucozade 380 ml','Monster 500 ml can','Orange juice 330 ml','Red Bull 250 ml can','Fanta 330 ml can','Walkers crisps','Doritos','KitKat','Galaxy'];
   tiles.forEach((n,i)=>{const cx=48+(i%3)*144,cy=290+Math.floor(i/3)*104,st=prodStyle(n,colorOf(n));
-    x.fillStyle='#1d1d21';x.beginPath();x.roundRect?x.roundRect(cx,cy,128,90,12):x.rect(cx,cy,128,90);x.fill();
+    x.fillStyle=i===hi?'#3a2f1c':'#1d1d21';x.beginPath();x.roundRect?x.roundRect(cx,cy,128,90,12):x.rect(cx,cy,128,90);x.fill();if(i===hi){x.strokeStyle='#E0B467';x.lineWidth=4;x.stroke()}
     x.fillStyle=st.label;x.fillRect(cx+44,cy+12,40,50);x.fillStyle=st.text;x.font='700 11px Inter, sans-serif';x.fillText(n.split(' ')[0],cx+64,cy+42);
     x.fillStyle='#d6d0c4';x.font='600 14px Inter, sans-serif';x.fillText(n.replace(/ \d.*$/,''),cx+64,cy+80)});
   x.fillStyle='#C8913F';x.beginPath();x.roundRect?x.roundRect(96,722,320,52,26):x.rect(96,722,320,52);x.fill();
-  x.fillStyle='#17130c';x.font='700 22px Inter, sans-serif';x.fillText('TAP TO START',W/2,756);
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+  x.fillStyle='#17130c';x.font='700 22px Inter, sans-serif';x.fillText('TAP TO START',W/2,756)}
 const GAP_STEPS=4;
 function initStory(){
   const cv=$('#storyc');if(!cv||SR)return;
@@ -1907,7 +1908,7 @@ function initStory(){
   const door=new THREE.Group(),hx=-W/2-1.5,hz=D/2+4.2;door.position.set(hx,0,hz);M.add(door);SG.door=door;
   const dw=W+3,dh=H-Y0-1,dy=(Y0+H)/2;door.add(box(dw,dh,1.6,body,dw/2,dy,0));
   const sw=dw*.8,shh=Math.min(dh*.72,sw*1.5625);
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(sw,shh),new THREE.MeshBasicMaterial({map:screenTex()}));scr.position.set(dw/2,dy+dh*.08,1.08);door.add(scr);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(sw,shh),new THREE.MeshBasicMaterial({map:SG.stex=screenTex()}));scr.position.set(dw/2,dy+dh*.08,1.08);door.add(scr);
   door.add(box(sw+2,shh+2,.2,new THREE.MeshStandardMaterial({color:'#050505',roughness:.1,metalness:.2}),dw/2,dy+dh*.08,.9));
   door.add(box(dw*.36,5,1,chrome,dw/2,Y0+8,1.2));
   [[-W/2-1.5,H/2,2,H,2],[W/2+1.5,H/2,2,H,2],[0,H+.5,W+5,2,2],[0,Y0-.5,W+5,2,2]].forEach(([x,y,w,h,d])=>door.add(box(w,h,d,chrome,x-hx,y,-1.2)));
@@ -1930,6 +1931,18 @@ function initStory(){
     SG.gap={a,b,bar}}
   SG.shelves=shelves;SG.lanes=shelves.slice(SG.gap?1:0).flatMap(s=>s.lanes);SG.lanes0=SG.gap?a.lanes:[];
   SG.N=shelves.reduce((t,s)=>t+s.lanes.length,0);
+  /* a brass flash where each support rail clicks into its hole */
+  shelves.forEach(s=>{s.flash=[-1,1].map(sx=>{const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+    f.scale.set(9,9,1);f.position.set(sx*(W/2-1.2),LF+S.sink,(D-12)/2);s.g.add(f);return f})});
+  /* the vend: on the top spiral shelf, the front bar of a lane right of the middle (the open door hides the left lanes) */
+  const vs=shelves.filter(s=>s.sp).pop(),vl=vs&&vs.lanes[Math.floor(vs.lanes.length*.6)];
+  if(vl&&vl.items[0]){const it=vl.items[0];SG.vend={s:vs,l:vl,it,bz:it.position.z}}
+  /* slow dust in the spotlight */
+  if(!reduce){const nd=LOW?120:320,pos=new Float32Array(nd*3),base=new Float32Array(nd);
+    for(let j=0;j<nd;j++){pos[j*3]=(Math.random()-.5)*340;base[j]=Math.random()*230;pos[j*3+1]=base[j];pos[j*3+2]=-120+Math.random()*320}
+    const dg2=new THREE.BufferGeometry();dg2.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const dust=new THREE.Points(dg2,new THREE.PointsMaterial({color:'#ffe6c4',size:1.6,map:glowTex(),transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+    SS.add(dust);SG.dust={dust,pos,base,nd}}
   /* a warm floor for the last shot, and warm light inside once the lanes fill */
   const amber=canvasTex('fx-amber',radial([[0,'rgba(214,150,70,.75)'],[.35,'rgba(170,105,40,.35)'],[1,'rgba(60,30,10,0)']]));
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),new THREE.MeshBasicMaterial({map:amber,transparent:true,depthWrite:false,opacity:0}));floor.rotation.x=-Math.PI/2;floor.position.y=-.2;floor.renderOrder=-1;SS.add(floor);SG.floor=floor;
@@ -1948,13 +1961,14 @@ function initStory(){
   new ResizeObserver(rs).observe(box2);rs();story.dirty=true}
 /* slide a part in along z: hidden before it starts, eased, settled at 0 */
 const slideIn=(o,p,dz)=>{o.visible=p>0;o.position.z=dz*(1-ease(p))};
-function dropLane(l,lp){const m=l.items.length;if(l.pusher)l.pusher.position.z=l.pz0+(l.pzF-l.pz0)*ease(clamp01(lp*3));
+function dropLane(l,lp){const m=l.items.length;if(l.coil)l.coil.rotation.z=-lp*Math.PI*6;if(l.pusher)l.pusher.position.z=l.pz0+(l.pzF-l.pz0)*ease(clamp01(lp*3));
   l.items.forEach((o,q)=>{const s=clamp01((lp-.15-(m-1-q)*.08)/.4);o.visible=s>0;o.position.y=o.userData.by+12*(1-ease(s))})}
 function gapState(t){const u=clamp01((t-.62)/.08)*GAP_STEPS,k=Math.min(GAP_STEPS,Math.floor(u+1e-6));return {off:GAP_STEPS-Math.min(GAP_STEPS,k+ease(clamp01((u-k)*2.5))),k,ok:u>=GAP_STEPS-1e-6}}
-function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const t=story.t,K=SG.KEYS,k=SG.k||1,cy=Y0+S.rail*.55;
+function storyRender(){if(!SG.KEYS||(reduce&&!story.dirty))return;story.dirty=false;const t=story.t,K=SG.KEYS,k=SG.k||1,cy=Y0+S.rail*.55,now=performance.now()/1000;
   let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],a0=K[Math.max(0,i-1)],b1=K[Math.min(K.length-1,i+2)],u=clamp01((t-a[0])/(b[0]-a[0])),u2=u*u,u3=u2*u,
     L=(j,q)=>{const p0=a0[j][q],p1=a[j][q],p2=b[j][q],p3=b1[j][q];return .5*(2*p1+(p2-p0)*u+(2*p0-5*p1+4*p2-p3)*u2+(3*p1-p0-3*p2+p3)*u3)};
-  SC.position.set(L(1,0)*k,cy+L(1,1),L(1,2)*k);SC.lookAt(L(2,0),cy+L(2,1),L(2,2));
+  const idle=reduce?0:Math.max(1-t/.05,0)+clamp01((t-.93)/.07);
+  SC.position.set(L(1,0)*k+Math.sin(now*.35)*16*idle,cy+L(1,1)+Math.sin(now*.5)*3*idle,L(1,2)*k);SC.lookAt(L(2,0),cy+L(2,1),L(2,2));
   /* a) the door with its LED screen swings open and stays open */
   SG.door.rotation.y=-1.75*ease(clamp01((t-.05)/.07));
   /* b) the holes light up from the bottom and the rail bar grows */
@@ -1963,7 +1977,7 @@ function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const 
   SG.dim.scale.y=Math.max(.001,fb);SG.dim.visible=fb>0&&t<.3;
   /* c) support rails clip into their holes, bottom first; d) the shelves slide in on them */
   const n=SG.shelves.length,G=SG.gap,gs=G?gapState(t):null;
-  SG.shelves.forEach((s,j)=>{const st=n>1?j/(n-1):0;slideIn(s.rails,clamp01((t-.3-st*.07)/.035),46);slideIn(s.tr,clamp01((t-.44-st*.07)/.04),70);
+  SG.shelves.forEach((s,j)=>{const st=n>1?j/(n-1):0;slideIn(s.rails,clamp01((t-.3-st*.07)/.035),46);{const q=(t-.3-st*.07)/.035,f=Math.max(0,1-Math.abs(q-1.15)*4);s.flash.forEach(x=>{x.material.opacity=f*.9;x.visible=f>0})}slideIn(s.tr,clamp01((t-.44-st*.07)/.04),70);
 });
   /* e) the gap check: drinks go on the bottom shelf, the shelf above steps up hole by hole, the bar turns green when they fit */
   if(G){G.b.g.position.y=shy(G.b.slot)-gs.off*P();
@@ -1975,6 +1989,18 @@ function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const 
   SG.warm.intensity=.75*clamp01((t-.7)/.08);
   /* g) the finished machine on a warm floor, its logo glowing */
   const ff=clamp01((t-.88)/.1);SG.floor.material.opacity=ff;SG.glow.material.opacity=ff*.5;
+  /* the LED screen: the lit menu tile moves along while the door is in view */
+  if(SG.stex&&t<.2&&!reduce){const hi=Math.floor(now*1.4)%12;if(hi!==SG.hi){SG.hi=hi;drawScreen(SG.stex.userData.x,hi);SG.stex.needsUpdate=true}}
+  /* dust drifts slowly upwards */
+  if(SG.dust){const d=SG.dust;for(let j=0;j<d.nd;j++)d.pos[j*3+1]=(d.base[j]+now*2.2)%230;d.dust.geometry.attributes.position.needsUpdate=true}
+  /* the vend: every 5 s at the end, the spiral turns and the front bar drops into the pick-up tray */
+  const V=SG.vend;if(V){const it=V.it;
+    if(t>.93&&!reduce){const ph=(now%5)/5,gy=V.s.g.position.y,ty=Y0+5-gy,tz=D/2-3;
+      if(V.l.coil)V.l.coil.rotation.z=-Math.PI*6-ease(clamp01(ph/.25))*Math.PI*2;
+      it.visible=ph<.85;
+      if(ph<.25)it.position.set(it.position.x,it.userData.by,V.bz+ease(ph/.25)*3);
+      else{const f=clamp01((ph-.25)/.3),fy=it.userData.by+(ty-it.userData.by)*f*f;it.position.set(it.position.x,ph<.55?fy:ty,V.bz+3+(tz-V.bz-3)*ease(f))}}
+    else it.position.z=V.bz}
   SR.render(SS,SC)}
 const scount={};
 function setC(k,v){if(scount[k]===v)return;scount[k]=v;document.querySelectorAll(`[data-c="${k}"]`).forEach(e=>e.textContent=v)}
