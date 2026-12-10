@@ -108,5 +108,11 @@ the planogram or have the app work them out from the product list. Then "Work ou
 same gap maths as Build a machine and opens the machine in 3D, with the brand, size and price on the
 final data sheet. Excel and PDF reading use SheetJS and pdf.js, loaded only when you import.
 
+A **photo or screenshot** works too. The photo is read on the device with Tesseract OCR; nothing is uploaded and
+no key is needed. Each line of prices (£3.49 £3.49 …) becomes a shelf and each price one lane. The names come from
+the text above it, the pitch from the line of whole numbers below, and "Spiral" or "Pusher" nearby sets the shelf
+type. A photo of a product list is read by its header row. Names read from a photo can be corrected and heights
+typed on the check screen. Zoom in before taking a screenshot, because small text reads badly.
+
 `machine-drawing.pdf` is the mechanical drawing and `pusher-height-drawing.pdf` shows the support
 rail and pusher heights from the side.

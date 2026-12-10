@@ -174,6 +174,8 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .hbar{display:flex;align-items:center;gap:12px}
 .wiz.imp{max-width:1100px}
 .drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 20px;margin:12px 0;border:2px dashed var(--line);border-radius:10px;background:var(--field);cursor:pointer;color:var(--ink);font-size:16px}
+.drop.photo{border-color:rgba(200,145,63,.45)}.drop.photo b{color:var(--redink)}
+.imptab input.iname2{min-width:190px}
 .drop:hover,.drop.over,.drop:focus-within{border-color:var(--red)}.drop b{color:var(--redink);font-size:18px}.drop small{color:var(--mute);max-width:60ch;font-size:13px}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
 .imptab td{font-size:14px;vertical-align:middle}.imptab tr.need td{background:rgba(255,155,122,.08)}.imptab tr.need input{border-color:var(--warn)}.imptab .ih{width:6em}
@@ -1670,9 +1672,12 @@ $('#dbuild').addEventListener('click',e=>{const t=e.target.closest('button');if(
    or the height of a "dia x height" can). The shelves then go through the same build maths as "Build a machine". */
 let imp=null;
 const LIBS={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
+  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'};
+/* photo reading (OCR) runs in the browser with Tesseract: no upload, no key */
+const OCR_OPT={workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+  langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
 const clean=v=>v==null?'':String(v).replace(/\s+/g,' ').trim();
-const toks=s=>clean(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!/^(the|and|with|bar|drink|natural|core|hydration|liquid|sachets|impulse|\d+(g|ml|mm))$/.test(w));
+const toks=s=>clean(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!/^(the|and|with|bar|drink|natural|core|hydration|liquid|sachets|impulse|\d+[a-z]{0,2})$/.test(w));
 /* height in cm from a dimensions text: "53 mm dia x 165 mm" -> 16.5, "95 x 40 x 18 mm" -> 9.5, "20 cm" -> 20 */
 function heightOf(t){t=clean(t).toLowerCase();if(!t)return 0;const nums=(t.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(!nums.length)return 0;
   const unit=/\bcm\b/.test(t)?1:/\bmm\b/.test(t)?.1:Math.max(...nums)>40?.1:1;
@@ -1704,8 +1709,8 @@ function readGrid(rows){const shelves=[];let title='';
 /* two words match when they share their first 5 letters (creaming / cream soda, immune / immunity);
    words in the list name that the planogram name lacks count against it (Peri Peri Biltong is not plain Beef Biltong) */
 const sameW=(a,b)=>a===b||(a.length>=5&&b.length>=5?a.slice(0,5)===b.slice(0,5):(a.length>=4&&b.startsWith(a))||(b.length>=4&&a.startsWith(b)));
-function matchProd(name,list){const t=toks(name),b=t[0];let best=null,bs=0,tie=false;
-  list.forEach(p=>{const pt=toks(p.name);const hit=pt.filter(w=>t.some(x=>sameW(w,x))).length;let s=hit-.5*(pt.length-hit);if(pt[0]===b)s+=.5;if(s>bs){bs=s;best=p;tie=false}else if(s===bs)tie=true});
+function matchProd(name,list,strict){const t=toks(name),b=t[0];let best=null,bs=0,tie=false;
+  list.forEach(p=>{const pt=toks(p.name);const hit=pt.filter(w=>t.some(x=>sameW(w,x))).length,miss=t.filter(x=>!pt.some(w=>sameW(w,x))).length;if(strict&&miss&&pt.length>hit)return;let s=hit-.5*(pt.length-hit)-.25*miss;if(pt[0]===b)s+=.5;if(s>bs){bs=s;best=p;tie=false}else if(s===bs)tie=true});
   return bs>=1.5&&!(tie&&bs<2.5)?best:null}
 async function readBook(file){const ext=(file.name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer();
   if(ext==='pdf'){if(!window.pdfjsLib)await loadJS(LIBS.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
@@ -1717,11 +1722,16 @@ async function readBook(file){const ext=(file.name.split('.').pop()||'').toLower
     return [{name:file.name,rows}]}
   if(!window.XLSX)await loadJS(LIBS.xlsx);
   const wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,blankrows:true})}))}
-function parseBook(sheets,fname){let list=[],grid=null,title='';
+function parseBook(sheets,fname,pgrid){let list=[],grid=pgrid||null,title='';
   sheets.forEach(s=>{const m=findList(s.rows);if(m&&!list.length)list=readList(s.rows,m);const g=readGrid(s.rows);if(g.shelves.length&&!grid){grid=g.shelves;title=g.title}});
   /* products only in the planogram get a row in the list too (no size yet) */
   const prods=[...list];
-  if(grid)grid.forEach(sh=>sh.lanes.forEach(l=>{let p=matchProd(l.name,prods);
+  /* letter-pair likeness, for names a photo read slightly differently each time ("Beef Biltong" / "Beef Bitong") */
+  const pairs=t=>{t=t.toLowerCase().replace(/[^a-z0-9]/g,'');const a=[];for(let i=0;i<t.length-1;i++)a.push(t.slice(i,i+2));return a},
+    dice=(a,b)=>{const A=pairs(toks(a).join('')),B=pairs(toks(b).join(''));if(!A.length||!B.length)return 0;let n=0;const C=[...B];A.forEach(x=>{const i=C.indexOf(x);if(i>=0){n++;C.splice(i,1)}});return 2*n/(A.length+B.length)};
+  /* names only in the planogram are matched to each other strictly: (Ciocco) and (Avanti) are two products */
+  if(grid)grid.forEach(sh=>sh.lanes.forEach(l=>{let p=matchProd(l.name,list)||matchProd(l.name,prods.filter(q=>q.fromGrid),true);
+    if(!p&&pgrid)p=prods.filter(q=>q.fromGrid&&q.kind===sh.kind).map(q=>[q,dice(q.name,l.name)]).filter(z=>z[1]>=.75).sort((a,b)=>b[1]-a[1]).map(z=>z[0])[0];
     if(!p){p={brand:'',name:l.name,size:'',dims:'',h:0,hFile:0,kind:sh.kind,typeText:sh.kind,price:l.price,per:l.per,lanes:0,fromGrid:true};prods.push(p)}l.p=p}));
   return {name:title||fname.replace(/\.[^.]+$/,''),prods,grid,mode:grid?'grid':'list'}}
 /* shelves, bottom up: from the planogram as drawn (its top row is the top shelf), or worked out from the list (tallest at the bottom, snacks on top) */
@@ -1737,32 +1747,92 @@ const shelfH=sh=>Math.max(0,...sh.items.map(i=>i.p.h||0));
 function startImport(){imp={stage:'pick'};$('#dlist').hidden=true;$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=false;renderImport();toPlanner()}
 function renderImport(){const I=imp,box=$('#dimp');
   if(I.stage==='pick'){box.innerHTML=`<p class="stepno">Import a planogram</p><h2>Upload your product list or planogram</h2>
-    <p class="lede">Excel (.xlsx, .xls), CSV or PDF. The app reads every product's brand, size and dimensions, works out its height, builds the shelves and finds the hole for every support rail.</p>
-    <label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xls,.csv,.pdf"><b>Choose a file</b> or drop it here<small>Columns it looks for: Brand, Product, Weight or size, Dimensions (L x W x D, or dia x height), Shelf type (pusher or spiral), Price, Pitch (per lane), # (lanes). A planogram sheet with one row per shelf is used as drawn.</small></label>
+    <p class="lede">Excel (.xlsx, .xls), CSV, PDF, or a photo. The app reads every product's brand, size and dimensions, works out its height, builds the shelves and finds the hole for every support rail.</p>
+    <label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xls,.csv,.pdf,image/*"><b>Choose a file</b> or drop it here<small>Columns it looks for: Brand, Product, Weight or size, Dimensions (L x W x D, or dia x height), Shelf type (pusher or spiral), Price, Pitch (per lane), # (lanes). A planogram sheet with one row per shelf is used as drawn.</small></label>
+    <label class="drop photo" id="iphoto"><input type="file" id="ipfile" accept="image/*"><b>Photo or screenshot</b> of a planogram or product list<small>Zoom in first so the names are big, and take it straight on with the names and prices sharp. Each line of prices becomes a shelf. The photo is read on this device and not uploaded. You can fix names and type the heights on the next screen.</small></label>
     <p class="warn" id="ierr" role="alert">${esc(I.err||'')}</p>
     <div class="actions"><button type="button" class="btn" id="icancel">Cancel</button></div>`;return}
   const sh=impShelves(I),miss=I.prods.filter(p=>!(p.h>0)&&sh.some(s=>s.items.some(i=>i.p===p)));
   box.innerHTML=`<p class="stepno">Import a planogram · ${esc(I.file)}</p><h2>Check the products</h2>
-    <p class="lede">Heights come from the dimensions in your file. Fill in any that are missing (marked in orange), then work out the holes.</p>
+    <p class="lede">${I.photo?'Read from your photo: check the names and type each height (marked in orange), then work out the holes.':'Heights come from the dimensions in your file. Fill in any that are missing (marked in orange), then work out the holes.'}</p>
     <div class="row"><div><label for="iname">Machine name</label><input type="text" id="iname" value="${esc(I.name)}"></div></div>
     ${I.grid?`<div class="seg" role="group" aria-label="Shelves from"><button type="button" id="igrid" aria-pressed="${I.mode==='grid'}">Shelves as in the planogram (${I.grid.length})</button><button type="button" id="ilist" aria-pressed="${I.mode==='list'}">Work them out from the product list</button></div>`:''}
     <div class="scroll"><table class="ptable imptab"><thead><tr><th>Brand</th><th>Product</th><th>Size</th><th>Dimensions</th><th>Height cm</th><th>Shelf</th><th class="num">Lanes</th><th class="num">Per lane</th><th class="num">Price</th></tr></thead><tbody>
     ${I.prods.map((p,i)=>{const used=sh.reduce((a,s)=>a+s.items.filter(x=>x.p===p).reduce((b,x)=>b+x.lanes,0),0);if(!used)return '';
-      return `<tr data-i="${i}"${p.h>0?'':' class="need"'}><td>${esc(p.brand)}</td><td>${esc(p.name)}</td><td>${esc(p.size)}</td><td>${esc(p.dims)||'<span class="warn">not given</span>'}</td>
+      return `<tr data-i="${i}"${p.h>0?'':' class="need"'}><td>${esc(p.brand)}</td><td>${p.fromGrid?`<input type="text" class="iname2" value="${esc(p.name)}" aria-label="Product name">`:esc(p.name)}</td><td>${esc(p.size)}</td><td>${esc(p.dims)||'<span class="warn">not given</span>'}</td>
       <td><input type="number" class="ih n" step="0.1" min="0" value="${p.h||''}" aria-label="Height cm, ${esc(p.name)}"></td><td>${p.kind==='spiral'?'Spiral':'Pusher'}${p.wide?' (double)':''}</td>
       <td class="num">${used}</td><td class="num">${p.per||'–'}</td><td class="num">${p.price?'£'+p.price.toFixed(2):'–'}</td></tr>`}).join('')}</tbody></table></div>
     <h3 style="margin:16px 0 6px">Shelves, bottom to top</h3>
     <ol class="impsh">${sh.map(s=>`<li><b>${s.kind==='spiral'?'Spiral':'Pusher'}</b> · ${s.items.map(x=>`${esc(x.p.name)} ×${x.lanes}`).join(', ')} · tallest ${shelfH(s)?f1(shelfH(s))+' cm':'<span class="warn">height missing</span>'}</li>`).join('')}</ol>
     <p class="warn" id="ierr" role="alert">${miss.length?`${miss.length} product${miss.length===1?' has':'s have'} no height yet.`:''}</p>
     <div class="actions"><button type="button" class="btn" id="iback">Choose another file</button><button type="button" class="btn" id="icancel">Cancel</button><button type="button" class="btn main" id="igo">Work out the holes</button></div>`}
-async function impFile(f){if(!f)return;imp={stage:'pick'};renderImport();$('#ierr').textContent='Reading '+f.name+'…';
+/* ---- photo or screenshot of a planogram or product list ----
+   The photo is enlarged and turned black and white (small screenshot text reads far better), Tesseract finds the words
+   and where they sit, the words are put back into lines and cells, and then:
+   - a planogram: every line of prices (£3.49 £3.49 …) is one shelf, each price one lane; the names are the line above,
+     the pitch is the line of whole numbers below, and "Spiral" / "Pusher" nearby gives the shelf type;
+   - otherwise a product list: the header row (Product, Dimensions …) sets the columns, as in a spreadsheet. */
+async function prepImg(file){const bm=await createImageBitmap(file),k=Math.min(4,Math.max(1,2400/bm.width)),
+  c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');
+  x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);const W=c.width,H=c.height,im=x.getImageData(0,0,W,H),d=im.data,
+    I=new Float64Array((W+1)*(H+1)),r=Math.max(10,Math.round(W/90));
+  for(let i=0;i<d.length;i+=4)d[i]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  /* local threshold: a pixel is ink when it is darker than the area around it, so dark text on green or grey cells still reads */
+  for(let y=0;y<H;y++){let row=0;for(let X=0;X<W;X++){row+=d[(y*W+X)*4];I[(y+1)*(W+1)+X+1]=I[y*(W+1)+X+1]+row}}
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let X=0;X<W;X++){const x0=Math.max(0,X-r),x1=Math.min(W,X+r+1),
+    m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0)),p=(y*W+X)*4,v=d[p]<m*.86&&d[p]<215?0:255;d[p]=v}}
+  for(let i=0;i<d.length;i+=4){d[i+1]=d[i+2]=d[i];d[i+3]=255}
+  x.putImageData(im,0,0);return {c,k}}
+async function readPhoto(file,prog){if(!window.Tesseract)await loadJS(LIBS.ocr);const {c,k}=await prepImg(file);
+  const w=await Tesseract.createWorker('eng',1,{...OCR_OPT,logger:m=>{if(m.status==='recognizing text')prog(m.progress)}});
+  try{await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});const {data}=await w.recognize(c);
+    return data.words.filter(o=>o.confidence>20&&/[a-z0-9£]/i.test(o.text)).map(o=>({t:o.text.trim(),x0:o.bbox.x0/k,x1:o.bbox.x1/k,y0:o.bbox.y0/k,y1:o.bbox.y1/k}))}
+  finally{w.terminate()}}
+/* words -> lines (by height on the page) -> cells (words close together) */
+function photoLines(ws){if(!ws.length)return [];const hs=ws.map(o=>o.y1-o.y0).sort((a,b)=>a-b),mh=hs[hs.length>>1]||10,lines=[];
+  ws.slice().sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1)).forEach(o=>{const y=(o.y0+o.y1)/2,l=lines.find(L=>Math.abs(L.y-y)<mh*.6);if(l){l.ws.push(o);l.y=(l.y*(l.ws.length-1)+y)/l.ws.length}else lines.push({y,ws:[o]})});
+  lines.sort((a,b)=>a.y-b.y);
+  return lines.map(L=>{const cells=[];L.ws.sort((a,b)=>a.x0-b.x0).forEach(o=>{const z=cells[cells.length-1];
+    if(z&&o.x0-z.x1<mh*.9){z.t+=' '+o.t;z.x1=o.x1}else cells.push({t:o.t,x0:o.x0,x1:o.x1})});cells.forEach(c=>c.x=(c.x0+c.x1)/2);return {y:L.y,cells,mh}})}
+/* a price: "£3.49", or a misread "£349" / "e349" (the dot lost, the £ read as e or €) */
+const isPrice=t=>{t=t.replace(/\s/g,'');return /^[£€$e]?\d{1,3}[.,]\d{2}$/.test(t)||/^[£€$e]\d{3,4}$/.test(t)};
+const priceOf=t=>{t=t.replace(/[^\d.,]/g,'').replace(',','.');return Math.round((t.includes('.')?+t:+t/100)*100)/100||null};
+function photoGrid(lines){const shelves=[];
+  lines.forEach((L,i)=>{const pr=L.cells.filter(c=>isPrice(c.t));if(pr.length<2)return;
+    const cols=pr.map(c=>c.x),gapX=cols.length>1?Math.min(...cols.slice(1).map((x,j)=>x-cols[j])):200,near=c=>{let b=-1,bd=gapX*.5;cols.forEach((x,j)=>{const d=Math.abs(c.x-x);if(d<bd){bd=d;b=j}});return b};
+    /* a name can wrap over a few lines in its cell: take the lines above, up to the previous shelf's prices, type or pitch line */
+    const ups=[],names=cols.map(()=>'');for(let q=i-1;q>=0&&L.y-lines[q].y<L.mh*7;q--){const c=lines[q].cells;
+      if(c.some(x=>isPrice(x.t))||c.filter(x=>/^(spiral|pusher|\d{1,2})$/i.test(x.t)).length>=2)break;ups.unshift(lines[q])}
+    const up=ups.length?{cells:ups.flatMap(u=>u.cells)}:null;
+    ups.forEach(u=>u.cells.forEach(c=>{const t=c.t.replace(/\b(sku|category|mods|spirals?|pushers?|\d{1,2}|[a-z])\b/gi,' ').replace(/\s+/g,' ').trim(),j=near(c);if(t&&j>=0)names[j]=(names[j]+' '+t).trim()}));
+    const below=lines.slice(i+1,i+4).filter(b=>b.y-L.y<L.mh*7),per=cols.map(()=>null);let sp=0,pu=0;
+    below.forEach(b=>b.cells.forEach(c=>{if(/spiral/i.test(c.t))sp++;if(/pusher/i.test(c.t))pu++}));
+    const nl=below.find(b=>b.cells.filter(c=>/^\d{1,2}$/.test(c.t)).length>=2);
+    if(nl)nl.cells.forEach(c=>{if(/^\d{1,2}$/.test(c.t)){const j=near(c);if(j>=0)per[j]=+c.t}});
+    const all=names.join(' ');[...(up?up.cells:[]),...L.cells].forEach(c=>{if(/spiral/i.test(c.t))sp+=2;if(/pusher/i.test(c.t))pu+=2});
+    const kind=pu>sp?'pusher':sp>pu?'spiral':/\b(ml|drink|cola|soda|water|can|bottle)\b/i.test(all)?'pusher':'spiral',lanes=[];
+    names.forEach((nm,j)=>{const t=clean(nm.replace(/[|_~—–=]+/g,' '));
+      if(!t&&lanes.length)lanes[lanes.length-1].w++;else lanes.push({name:t||`Product ${shelves.length+1}.${j+1}`,w:1,per:per[j],price:priceOf(pr[j].t)})});
+    const cap=kind==='spiral'?SP_LANES:S.lanes;let n=0;shelves.push({kind,lanes:lanes.filter(l=>(n+=l.w)<=cap)})});
+  return shelves}
+/* a photographed product list: cells line up under the header's columns */
+function photoTable(lines){let h=-1,m=null;for(let i=0;i<lines.length&&!m;i++){m=findList([lines[i].cells.map(c=>c.t)]);if(m)h=i}
+  if(!m)return [];const hx=lines[h].cells.map(c=>c.x);
+  return [lines[h].cells.map(c=>c.t),...lines.slice(h+1).map(L=>{const r=hx.map(()=>null);
+    L.cells.forEach(c=>{let b=0;hx.forEach((x,j)=>{if(Math.abs(c.x-x)<Math.abs(c.x-hx[b]))b=j});r[b]=r[b]?r[b]+' '+c.t:c.t});return r})]}
+async function impPhoto(f){if(!f)return;imp={stage:'pick'};renderImport();const say=t=>{const e=$('#ierr');if(e)e.textContent=t};say('Reading the photo…');
+  try{const ws=await readPhoto(f,p=>say(`Reading the photo… ${Math.round(p*100)}%`)),lines=photoLines(ws),grid=photoGrid(lines);
+    const rows=photoTable(lines),I=parseBook(rows.length?[{name:'photo',rows}]:[],f.name,grid.length?grid:null);
+    if(!I.prods.length)throw new Error('none');imp={...I,stage:'check',file:f.name,photo:true};if(!grid.length)imp.mode='list';renderImport()}
+  catch(e){imp={stage:'pick',err:e.message==='none'?`No shelves or products found in that photo. Take it straight on, close enough that the names and prices are sharp, or use the Excel file.`:`Could not read that photo (${e.message}).`};renderImport()}}
+async function impFile(f){if(!f)return;if(/^image\//.test(f.type)||/\.(png|jpe?g|webp|heic|bmp)$/i.test(f.name))return impPhoto(f);imp={stage:'pick'};renderImport();$('#ierr').textContent='Reading '+f.name+'…';
   try{const I=parseBook(await readBook(f),f.name);if(!I.prods.length)throw new Error('none');imp={...I,stage:'check',file:f.name};renderImport()}
   catch(e){imp={stage:'pick',err:e.message==='none'?`No products found in ${f.name}. It needs a header row with a Product (or Name or SKU) column and a Dimensions, Height or Shelf type column.`:`Could not read ${f.name}. Try saving it as .xlsx or .csv.`};renderImport()}}
-$('#dimp').addEventListener('change',e=>{if(e.target.id==='ifile')impFile(e.target.files[0])});
+$('#dimp').addEventListener('change',e=>{if(e.target.id==='ifile')impFile(e.target.files[0]);if(e.target.id==='ipfile')impPhoto(e.target.files[0])});
 $('#dimp').addEventListener('dragover',e=>{if(e.target.closest('#idrop')){e.preventDefault();e.target.closest('#idrop').classList.add('over')}});
 $('#dimp').addEventListener('dragleave',e=>{const d=e.target.closest('#idrop');if(d)d.classList.remove('over')});
 $('#dimp').addEventListener('drop',e=>{if(!e.target.closest('#idrop'))return;e.preventDefault();impFile(e.dataTransfer.files[0])});
-$('#dimp').addEventListener('input',e=>{const t=e.target;if(t.id==='iname')imp.name=t.value;
+$('#dimp').addEventListener('input',e=>{const t=e.target;if(t.id==='iname')imp.name=t.value;if(t.classList.contains('iname2'))imp.prods[+t.closest('tr').dataset.i].name=t.value;
   if(t.classList.contains('ih')){const p=imp.prods[+t.closest('tr').dataset.i];p.h=+t.value||0;t.closest('tr').classList.toggle('need',!(p.h>0));
     const sh=impShelves(imp),miss=imp.prods.filter(q=>!(q.h>0)&&sh.some(s=>s.items.some(i=>i.p===q))).length;$('#ierr').textContent=miss?`${miss} product${miss===1?' has':'s have'} no height yet.`:''}});
 $('#dimp').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
