@@ -1876,7 +1876,7 @@ function renderDash(){
   /* no name yet (or "Change name"): ask who is planning, and list the names already on this device */
   if(!who){const os=owners();$('#dlist').innerHTML=`<h2>Who is planning?</h2>
     <p class="lede">Type your name or your company's name. Your machines are kept under it, so each customer only sees their own. No email, no password.</p>
-    <form id="whof" class="row" autocomplete="off"><div><label for="whoin">Your name</label><input type="text" id="whoin" maxlength="40" placeholder="e.g. Dream Flight" required></div>
+    <form id="whof" class="row" autocomplete="off"><div><label for="whoin">Your name</label><input type="text" id="whoin" maxlength="40" placeholder="e.g. Sam or Corner Shop" required></div>
       <div class="actions" style="align-self:end"><button type="submit" class="btn main">Open my machines</button></div></form>
     <p class="warn" id="whoerr" role="alert"></p>
     ${os.length?`<h3 style="margin:18px 0 8px">Names on this device</h3><div class="whos">${os.map(o=>`<button type="button" class="btn" data-who="${esc(o.name)}">${esc(o.name)} <small class="sum">${o.n} machine${o.n===1?'':'s'}</small></button>`).join('')}</div>`:''}
