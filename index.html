@@ -1924,7 +1924,9 @@ function initStory(){
   /* camera keyframes: [t, camera, target]; heights are from the machine's middle */
   SG.KEYS=[[0,[40,14,262],[-14,0,150]],[.11,[-6,6,226],[-14,0,150]],[.22,[230,70,560],[0,4,20]],[.3,[260,60,520],[0,0,0]],[.46,[-140,30,400],[0,0,0]],
     [.51,[-330,10,150],[-W/2,0,0]],[.6,[-300,-12,90],[-W/2,-6,0]],[.65,[0,8,330],[0,-4,0]],[.73,[0,-4,140],[0,-10,0]],[.8,[14,-16,80],[0,-24,-8]],[.86,[14,-16,80],[0,-24,-8]],[1,[220,70,620],[0,0,0]]];
-  const box2=cv.parentElement,rs=()=>{const w=box2.clientWidth,h=box2.clientHeight;if(!w||!h)return;SR.setSize(w,h,false);SC.aspect=w/h;SG.k=w/h<1?1+(1-w/h)*.6:1;
+  const box2=cv.parentElement;let lw=0,lh=0;const rs=()=>{const w=box2.clientWidth,h=box2.clientHeight;if(!w||!h)return;
+    /* phones: the address bar sliding in and out changes the height a little; ignore that so the view does not jump */
+    if(w===lw&&Math.abs(h-lh)<160&&matchMedia('(pointer:coarse)').matches)return;lw=w;lh=h;SR.setSize(w,h,false);SC.aspect=w/h;SG.k=w/h<1?1+(1-w/h)*.6:1;
     if(w/h>1.1&&!document.documentElement.classList.contains('rm'))SC.setViewOffset(w,h,-w*.18,0,w,h);else SC.clearViewOffset();SC.updateProjectionMatrix();story.dirty=true};
   new ResizeObserver(rs).observe(box2);rs();story.dirty=true}
 function storyRender(){if(!SG.KEYS)return;const t=story.t;
@@ -1937,9 +1939,9 @@ function storyRender(){if(!SG.KEYS)return;const t=story.t;
   const sp=SG.spiral,fa=clamp01((t-.12)/.14);sp.visible=fa<1;
   if(sp.visible){sp.userData.coil.forEach(c=>c.rotation.x=reduce?.6:now*1.3);sp.position.y=cy+fa*fa*90;sp.position.z=150+fa*60;sp.scale.setScalar(1-fa*.85);sp.rotation.y=fa*.8}
   SG.spot.intensity=2.2*(1-fa);
-  /* b, c) exploded until .3, then each part flies home in turn (the bounce at the end is the "clunk") */
+  /* b, c) exploded until .3, then each part glides home in turn and settles (no bounce, so scrolling never jiggles it) */
   const N=SG.np;
-  SG.parts.forEach((p,j)=>{const s0=.3+j/N*.11,e=1-clamp01((t-s0)/.05),q=e<=0?0:e>=1?1:1-bounce(1-e);
+  SG.parts.forEach((p,j)=>{const s0=.3+j/N*.1,q=1-ease(clamp01((t-s0)/.07));
     const o=p.userData.off,r=p.userData.rot;p.position.set(o.x*q,o.y*q,o.z*q);p.rotation.set(r.x*q,r.y*q,r.z*q)});
   /* d) x-ray: the shell turns to steel lines, the holes light up and the rail bar grows, then the panels fill back in */
   const no=SG.outer.length;
@@ -2104,7 +2106,7 @@ function boot(){
   if(sessionStorage.getItem('vsp-after-demo')){sessionStorage.removeItem('vsp-after-demo');setTimeout(toPlanner,500)}
   story.N=storyShelves().reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.lanes,0),0);
   dots.forEach((d,i)=>d.addEventListener('click',()=>{if(!tl)return;const s=tl.scrollTrigger,f=i?WIN[i][0]+.05:0;scrollTo({top:Math.round(s.start+f*(s.end-s.start))+1,behavior:reduce?'auto':'smooth'})}));
-  if(!rm){gsap.registerPlugin(ScrollTrigger);const bar=document.getElementById('sbar'),panels=[...document.querySelectorAll('.sp')];
+  if(!rm){gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});const bar=document.getElementById('sbar'),panels=[...document.querySelectorAll('.sp')];
     tl=gsap.timeline({scrollTrigger:{trigger:'#spin',pin:true,start:'top top',end:()=>'+='+Math.round(innerHeight*(innerWidth<760?FX.pinMobile:FX.pinDesktop)),scrub:.6,anticipatePin:1,invalidateOnRefresh:true,
       onUpdate:s=>{bar.style.transform=`scaleX(${s.progress.toFixed(4)})`},onToggle:s=>bar.classList.toggle('on',s.isActive)}});
     tl.to(story,{t:1,duration:10,ease:'none',onUpdate:()=>{story.dirty=true;storyUI(story.t)}},0);
