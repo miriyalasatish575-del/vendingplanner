@@ -11,6 +11,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
+/* share: a link and QR code that carry the whole machine */
+.sharebox{position:fixed;inset:0;z-index:65;background:rgba(5,5,6,.82);display:grid;place-items:center;padding:16px;overflow:auto}
+.sharebox[hidden]{display:none}
+.sharebox .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:520px;width:100%;text-align:center}
+.sharebox canvas{width:min(78vw,380px);height:auto;background:#fff;border-radius:10px;padding:12px;image-rendering:pixelated}
+.sharebox input{width:100%;margin:10px 0}.sharebox a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.sharebox .actions{justify-content:center;flex-wrap:wrap}
 #sheet{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto}
 #sheet .shin{max-width:1100px;margin:0 auto;padding:20px 18px 40px}
 #sheet h2{margin:10px 0 4px}#sheet h3{margin:18px 0 4px;font-size:17px}
@@ -521,7 +527,7 @@ body.in-demo .fab{display:none}
 
 <section class="below">
   <div>
-    <h2 id="lhead" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Machine now <button type="button" class="btn" id="lsheet" style="min-height:32px;font-size:14px">Final data sheet</button></h2>
+    <h2 id="lhead" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">Machine now <button type="button" class="btn" id="lsheet" style="min-height:32px;font-size:14px">Final data sheet</button> <button type="button" class="btn" id="lshare" style="min-height:32px;font-size:14px">Share · QR code</button></h2>
     <div class="scroll"><table class="res" id="layout"></table></div>
   </div>
   <div class="note">
@@ -534,6 +540,7 @@ body.in-demo .fab{display:none}
 </section>
 
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shhead" hidden></div>
+<div id="sharebox" class="sharebox" role="dialog" aria-modal="true" aria-labelledby="sharehead" hidden></div>
 
 <footer class="talk" id="talk">
   <div class="tglow" data-par="-25" aria-hidden="true"></div>
@@ -1574,7 +1581,7 @@ function openSheet(){const {m,C,rows}=sheetData(),el=$('#sheet');
   const sum=k=>C.filter(r=>r.x.sp===k).reduce((a,r)=>a+r.x.items.reduce((b,i)=>b+(+i.qty||0),0),0);
   const probs=rows.filter(r=>r.msg),date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   el.innerHTML=`<div class="shin">
-    <div class="shbar noprint"><button type="button" class="btn main" data-sh="print">Print / save as PDF</button><button type="button" class="btn" data-sh="csv">Download CSV</button><button type="button" class="btn" data-sh="copy">Copy</button><button type="button" class="btn" data-sh="close">Close</button><span id="shmsg" class="sum"></span></div>
+    <div class="shbar noprint"><button type="button" class="btn main" data-sh="print">Print / save as PDF</button><button type="button" class="btn" data-sh="xlsx">Download Excel</button><button type="button" class="btn" data-sh="csv">Download CSV</button><button type="button" class="btn" data-sh="copy">Copy</button><button type="button" class="btn" data-sh="close">Close</button><span id="shmsg" class="sum"></span></div>
     <h2 id="shhead">Data sheet · ${esc(m?m.name:'Machine')}</h2>
     <p class="sum">${date} · ${S.slots} holes on each side rail · ${f1(S.rail)} cm rail · ${P().toFixed(2)} cm hole to hole · holes counted from the ${S.fromTop?'top':'bottom'}<br>
       Pusher shelf: ${S.lanes} lanes, ${per()} drinks a lane · Spiral shelf: ${SP_LANES} spirals, ${SP_CAP} packets a spiral</p>
@@ -1591,10 +1598,33 @@ function sheetCSV(){const {m,rows}=sheetData(),q=v=>{v=String(v??'');return /[",
   const out=[['Machine',m?m.name:''],['Holes',S.slots],['Rail cm',S.rail],[],['Shelf','Type','Hole','Holes to next','Clear cm','Fits up to cm','Product','Height cm','Lanes','Qty','Check','Note']];
   rows.slice().reverse().forEach(r=>(r.items.length?r.items:[{name:'empty',h:'',lanes:'',qty:''}]).forEach(i=>out.push([r.n,r.type,r.hole,r.next===''?'top':r.next,r.clear,r.fit,i.name,i.h,i.lanes,i.qty,r.check,r.msg])));
   return out.map(r=>r.map(q).join(',')).join('\r\n')}
+/* Excel download: a "Data sheet" tab (every shelf and product, with brand, size, price and value) and a "Planogram" tab
+   laid out like a planogram, one row per shelf, top shelf first, one cell per lane. Import reads both back. */
+async function sheetXLSX(){if(!window.XLSX)await loadJS(LIBS.xlsx);const {m,C}=sheetData(),n=C.length,date=new Date().toLocaleDateString('en-GB');
+  const d=[[m?m.name:'Machine','Vendly data sheet',date],[`${S.slots} holes`,`${f1(S.rail)} cm rail`,`${P().toFixed(2)} cm hole to hole`],[],
+    ['Shelf','Type','Hole','Holes to next','Clear cm','Fits up to cm','Brand','Product','Size','Dimensions','Height cm','Lanes','Per lane','Qty','Price £','Value £','Check']];
+  const L=layoutChecks();
+  L.slice().reverse().forEach(({x,c,fit,bad,tight,tag})=>{const i=L.findIndex(z=>z.x===x),nx=L[i+1],chk=bad?tag:tight?'Tight':'OK';
+    (x.items.length?x.items:[{name:'empty'}]).forEach((it,j)=>{const q=+it.qty||0,pr=+it.price||0;
+      d.push([j?'':i+1,j?'':(x.sp?'Spiral':'Pusher'),j?'':+lab(x.slot),j?'':(nx?Math.abs(nx.x.slot-x.slot):'top'),j?'':+f1(c),j?'':+f1(fit),
+        it.brand||'',it.name,it.size||'',it.dims||'',it.h?+f1(+it.h):'',it.lanes||'',it.lanes&&q?Math.round(q/it.lanes):'',q||'',pr||'',pr&&q?Math.round(pr*q*100)/100:'',j?'':chk])})});
+  const val=L.reduce((a,{x})=>a+x.items.reduce((b,it)=>b+(+it.price||0)*(+it.qty||0),0),0);
+  if(val)d.push([],['','','','','','','','Full machine value','','','','','','','',Math.round(val*100)/100]);
+  const g=[[m?m.name:'Machine',date],[]];
+  L.slice().reverse().forEach(({x})=>{const cap=x.sp?SP_LANES:S.lanes,nm=[],pr=[],qt=[];
+    x.items.forEach(it=>{for(let k=0;k<(it.lanes||1);k++){nm.push(it.name);pr.push(+it.price||'');qt.push(it.lanes?Math.round((+it.qty||0)/it.lanes):'')}});
+    while(nm.length<cap){nm.push('');pr.push('');qt.push('')}
+    g.push([x.sp?'Spirals':'Pushers','SKU',...nm],['','Price',...pr],['','QTY',...qt],['','Type',...nm.map(v=>v?(x.sp?'Spiral':'Pusher'):'')],['','Hole',+lab(x.slot)],[])});
+  const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(d),w2=XLSX.utils.aoa_to_sheet(g);
+  w1['!cols']=[6,8,6,8,8,10,12,38,12,18,9,6,8,6,8,9,10].map(w=>({wch:w}));w2['!cols']=[{wch:9},{wch:6},...Array(10).fill({wch:22})];
+  XLSX.utils.book_append_sheet(wb,w1,'Data sheet');XLSX.utils.book_append_sheet(wb,w2,'Planogram');
+  return {data:XLSX.write(wb,{bookType:'xlsx',type:'array'}),fn:`${(m?m.name:'machine').replace(/[^\w -]+/g,'').trim()||'machine'} plan.xlsx`}}
 function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('shopen')}
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('[data-sh]');if(!b)return;const a=b.dataset.sh,msg=t=>{const x=$('#shmsg');if(x)x.textContent=t};
   if(a==='close')return closeSheet();
   if(a==='print'){try{window.print()}catch(_){msg('Printing is blocked here: use Copy or Download CSV.')}return}
+  if(a==='xlsx'){msg('Making the Excel file…');try{const {data,fn}=await sheetXLSX(),u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),l=document.createElement('a');
+    l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msg('Excel downloaded: a data sheet tab and a planogram tab.')}catch(_){msg('Could not make the Excel file. Check the internet connection, or use Download CSV.')}return}
   if(a==='csv'){const {m}=sheetData(),fn=`${(m?m.name:'machine').replace(/[^\w -]+/g,'').trim()||'machine'} data sheet.csv`,data='﻿'+sheetCSV();
     /* inside Claude the page saves through the downloads capability; on a normal web page a plain link does it */
     const dl=window.claude&&window.claude.use?await window.claude.use('downloads').catch(()=>null):null;
@@ -1869,12 +1899,13 @@ let delAsk=null;  /* id of the machine whose Delete was pressed, asked in its ca
 let addPick=false;
 /* the first name typed on a device takes the machines made before names existed */
 function setWho(n){n=clean(n);if(!n)return;const old=owners().find(o=>keyOf(o.name)===keyOf(n));who=old?old.name:n;save('vsp-who',who);
-  let any=false;machines.forEach(m=>{if(!m.owner){m.owner=who;any=true}});if(any)saveM();renderDash();const a=$('#addm');if(a)a.focus()}
+  let any=false;machines.forEach(m=>{if(!m.owner){m.owner=who;any=true}});if(any)saveM();if(pendingShare)return addShared();renderDash();const a=$('#addm');if(a)a.focus()}
 function renderDash(){
   spirals=null;spUnfit=[];
   $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=true;$('#dlist').hidden=false;
   /* no name yet (or "Change name"): ask who is planning, and list the names already on this device */
   if(!who){const os=owners();$('#dlist').innerHTML=`<h2>Who is planning?</h2>
+    ${pendingShare?`<p class="lede" style="color:var(--redink)">Someone shared the machine “${esc(pendingShare.name)}” with you. Type your name to open it.</p>`:''}
     <p class="lede">Type your name or your company's name. Your machines are kept under it, so each customer only sees their own. No email, no password.</p>
     <form id="whof" class="row" autocomplete="off"><div><label for="whoin">Your name</label><input type="text" id="whoin" maxlength="40" placeholder="e.g. Sam or Corner Shop" required></div>
       <div class="actions" style="align-self:end"><button type="submit" class="btn main">Open my machines</button></div></form>
@@ -1949,6 +1980,7 @@ $('#dsetup').addEventListener('click',e=>{const t=e.target.closest('button');if(
     const i=machines.findIndex(x=>x.id===d.id),old=machines[i];
     if(old&&((old.holes||54)!==d.holes||old.pushers!==d.pushers||JSON.stringify(old.drinks)!==JSON.stringify(d.drinks)||old.hasS!==d.hasS||old.spirals!==d.spirals||JSON.stringify(old.snacks)!==JSON.stringify(d.snacks))){d.layout=null;d.spLayout=null}
     if(i>=0)machines[i]=d;else machines.push(d);saveM();openMachine(d.id)}});
+document.addEventListener('click',e=>{if(e.target.closest('#lshare'))openShare()});
 $('#dlist').addEventListener('submit',e=>{if(e.target.id!=='whof')return;e.preventDefault();const v=clean($('#whoin').value);if(!v){$('#whoerr').textContent='Type a name first.';return}setWho(v)});
 $('#dlist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delm&&!t.dataset.delno&&!t.dataset.delyes)delAsk=null;
   if(t.id==='whochg'){who='';save('vsp-who','');addPick=false;renderDash();const i=$('#whoin');if(i)i.focus();return}
@@ -1984,6 +2016,43 @@ const story={t:0,dirty:true,N:0};
 const clamp01=v=>v<0?0:v>1?1:v,sm=u=>u*u*(3-2*u),ease=p=>1-Math.pow(1-p,3);
 const bounce=p=>{const n=7.5625,d=2.75;if(p<1/d)return n*p*p;if(p<2/d)return n*(p-=1.5/d)*p+.75;if(p<2.5/d)return n*(p-=2.25/d)*p+.9375;return n*(p-=2.625/d)*p+.984375};
 function barH(){const b=document.getElementById('bbar');return b?b.offsetHeight:0}
+/* ---------- Share: the whole machine goes inside the link (compressed), so nothing is uploaded and no server is needed.
+   The link opens Vendly, asks the person's name if it has none, and adds the machine to their list. ---------- */
+const b64u=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const pipeZ=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+async function packM(m){const {owner,...o}=m,u=new TextEncoder().encode(JSON.stringify(o));
+  return window.CompressionStream?'z'+b64u(await pipeZ(u,new CompressionStream('deflate-raw'))):'j'+b64u(u)}
+async function unpackM(c){const u=unb64u(c.slice(1));return JSON.parse(new TextDecoder().decode(c[0]==='z'?await pipeZ(u,new DecompressionStream('deflate-raw')):u))}
+let pendingShare=null;
+async function openShared(){const h=location.hash;if(!/^#m=/.test(h))return;history.replaceState(null,'',location.pathname+location.search);
+  try{const m=await unpackM(decodeURIComponent(h.slice(3)));if(!m||!m.name||!Array.isArray(m.drinks))throw 0;pendingShare=m;
+    if(who)addShared();else{renderDash();toPlanner()}}catch(e){alert('This share link is broken or cut short. Ask for the link again.')}}
+function addShared(){const m=pendingShare;if(!m)return;pendingShare=null;m.owner=who;
+  const same=machines.findIndex(x=>x.id===m.id&&mine(x));if(same>=0)machines[same]=m;else{if(machines.some(x=>x.id===m.id))m.id=Date.now().toString(36);machines.push(m)}
+  saveM();openMachine(m.id);toPlanner()}
+let shareBack=null;
+async function openShare(){const m=machines.find(x=>x.id===curM);if(!m)return;syncM();shareBack=document.activeElement;const box=$('#sharebox');
+  const url=location.origin+location.pathname+'#m='+await packM(m);
+  box.innerHTML=`<div class="card"><p class="stepno">Share</p><h2 id="sharehead" style="margin:0 0 6px">${esc(m.name)}</h2>
+    <p class="sum">Scan the QR code with a phone camera, or send the link. It opens this machine in Vendly with every shelf, hole and product. The plan is inside the link: nothing is uploaded.</p>
+    <canvas id="shareqr" aria-label="QR code for ${esc(m.name)}" role="img"></canvas>
+    <input type="text" id="sharelink" readonly value="${esc(url)}" aria-label="Share link">
+    <p class="sum" id="sharemsg" role="status"></p>
+    <div class="actions"><button type="button" class="btn main" id="sharecopy">Copy link</button>
+      ${navigator.share?'<button type="button" class="btn" id="sharesend">Send…</button>':''}
+      <a class="btn" id="sharewa" href="https://wa.me/?text=${encodeURIComponent(m.name+' – vending plan: '+url)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="btn" id="shareclose">Close</button></div></div>`;
+  box.hidden=false;$('#sharecopy').focus();
+  try{if(!window.qrcode)await loadJS('assets/qrcode.js');const q=qrcode(0,'L');q.addData(url,'Byte');q.make();const n=q.getModuleCount(),k=Math.max(2,Math.floor(760/(n+8))),c=$('#shareqr'),x=c.getContext('2d');
+    c.width=c.height=(n+8)*k;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+    for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(q.isDark(r,col))x.fillRect((col+4)*k,(r+4)*k,k,k)}
+  catch(e){$('#shareqr').hidden=true;$('#sharemsg').textContent='This plan is too big for a QR code. Send the link instead.'}}
+function closeShare(){$('#sharebox').hidden=true;$('#sharebox').innerHTML='';if(shareBack&&shareBack.focus)shareBack.focus()}
+$('#sharebox').addEventListener('click',async e=>{const t=e.target;if(t.id==='sharebox'||t.id==='shareclose')return closeShare();
+  if(t.id==='sharecopy'){const i=$('#sharelink');try{await navigator.clipboard.writeText(i.value)}catch(_){i.select();document.execCommand('copy')}$('#sharemsg').textContent='Link copied.'}
+  if(t.id==='sharesend'){try{await navigator.share({title:'Vendly plan',text:document.getElementById('sharehead').textContent,url:$('#sharelink').value})}catch(_){}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sharebox').hidden)closeShare()});
 function toPlanner(){const el=document.getElementById('planner');if(el)scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+scrollY-barH())),behavior:'auto'})}
 /* shared textures: the brass logo mark (file used as it is), soft glow, floor shadow, glass sheen */
 let logoT=null;
@@ -2408,6 +2477,7 @@ if(!layout){lastPlan=plan(products,null);layout={shelves:lastPlan.shelves.map(s=
 renderSpecs();renderProducts();renderLayout();if(lastPlan)renderPlan(lastPlan);
 renderNext();
 renderDash();
+openShared();
 boot();
 }
 </script>

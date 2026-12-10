@@ -118,5 +118,13 @@ the text above it, the pitch from the line of whole numbers below, and "Spiral" 
 type. A photo of a product list is read by its header row. Names read from a photo can be corrected and heights
 typed on the check screen. Zoom in before taking a screenshot, because small text reads badly.
 
+**Share · QR code** (next to Final data sheet) puts the whole machine, compressed, inside a link and shows it as a
+QR code, with Copy link, Send and WhatsApp. Opening the link asks for a name if the device has none, then adds the
+machine to that name's list. Nothing is uploaded; the QR code library is in `assets/qrcode.js` (MIT).
+
+**Download Excel** on the final data sheet makes an .xlsx with two tabs: *Data sheet* (every shelf and product with
+brand, size, dimensions, height, lanes, per lane, qty, price and value) and *Planogram* (one row per shelf, top
+first, one cell per lane, with price, qty, type and hole). Importing that file builds the same machine again.
+
 `machine-drawing.pdf` is the mechanical drawing and `pusher-height-drawing.pdf` shows the support
 rail and pusher heights from the side.
