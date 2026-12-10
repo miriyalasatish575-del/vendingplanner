@@ -162,6 +162,8 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .mcard.add{border-style:dashed;align-items:center;justify-content:center;min-height:160px;cursor:pointer;font:700 17px Inter,sans-serif;color:var(--ink)}
 .mcard.add:hover{border-color:var(--red);color:var(--redink)}
 .mcard.add span{font-size:34px;line-height:1;color:var(--red)}
+.whobar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.whobar h2{margin:0}
+.whos{display:flex;flex-wrap:wrap;gap:8px}.whos .btn small{margin-left:6px}
 .mcard.add.opt{border-style:solid;gap:6px;text-align:center}.mcard.add.opt span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px Oswald,sans-serif;color:#17130c;background:var(--brass)}
 .wiz{max-width:760px}
 .wiz .stepno{color:var(--mute);font-size:14px;font-weight:600;margin:0 0 4px}
@@ -1603,6 +1605,11 @@ $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('[data-s
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#lsheet').addEventListener('click',openSheet);
 let machines=load('vsp-m',[]);
+/* who is planning: just a name, no login. Each machine keeps its owner's name and the dashboard shows only that name's
+   machines. Everything stays in this browser, on this device. */
+let who=load('vsp-who','');
+const keyOf=n=>clean(n).toLowerCase(),mine=m=>keyOf(m.owner)===keyOf(who);
+const owners=()=>{const o={};machines.forEach(m=>{if(m.owner)o[keyOf(m.owner)]=o[keyOf(m.owner)]||{name:m.owner,n:0};if(m.owner)o[keyOf(m.owner)].n++});return Object.values(o).sort((a,b)=>a.name.localeCompare(b.name))};
 /* ---------- Build a machine: the user lists the shelves bottom to top, the app finds every hole ---------- */
 let bd=null;
 function startBuild(m){bd=m&&m.build?{id:m.id,name:m.name,holes:m.holes||S.slots,pack:!!m.build.pack,rows:JSON.parse(JSON.stringify(m.build.rows))}:{id:Date.now().toString(36),name:`Machine ${nextNo()}`,holes:S.slots,pack:false,rows:[{type:'pusher',name:'',h:0},{type:'pusher',name:'',h:0},{type:'spiral',name:'',h:0}]};
@@ -1849,7 +1856,7 @@ $('#dimp').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
         items:s.items.map(x=>({name:x.p.name,brand:x.p.brand,h:x.p.h||shelfH(s),lanes:x.lanes,per:x.per||null,price:x.p.price,size:x.p.size,dims:x.p.dims}))}))};
     imp=null;$('#dimp').hidden=true;$('#dbuild').hidden=false;renderBuild();toPlanner()}});
 
-const saveM=()=>{try{localStorage.setItem('vsp-m',JSON.stringify(machines))}catch(e){}};
+const saveM=()=>{if(who)machines.forEach(m=>{if(!m.owner)m.owner=who});try{localStorage.setItem('vsp-m',JSON.stringify(machines))}catch(e){}};
 function syncM(){const m=machines.find(x=>x.id===curM);if(!m)return;m.drinks=products.map(({name,h,qty})=>({name,h,qty}));m.layout=layout;m.spLayout=spirals;saveM()}
 const PITCH=DEF.rail/DEF.slots;
 /* run fn as if the side rail had n holes (same hole spacing) */
@@ -1860,9 +1867,20 @@ const steps=()=>['type','count',...(draft.hasP?['drinks']:[]),...(draft.hasS?['s
 const itemsSum=(a,w)=>a.length?a.map(i=>`${esc(i.name)} ${f1(i.h)} cm × ${i.qty}`).join(', '):`no ${w} yet`;
 let delAsk=null;  /* id of the machine whose Delete was pressed, asked in its card (browser pop-ups are blocked inside the artifact) */
 let addPick=false;
+/* the first name typed on a device takes the machines made before names existed */
+function setWho(n){n=clean(n);if(!n)return;const old=owners().find(o=>keyOf(o.name)===keyOf(n));who=old?old.name:n;save('vsp-who',who);
+  let any=false;machines.forEach(m=>{if(!m.owner){m.owner=who;any=true}});if(any)saveM();renderDash();const a=$('#addm');if(a)a.focus()}
 function renderDash(){
   spirals=null;spUnfit=[];
   $('#dash').hidden=false;$('#planbody').hidden=true;$('#allm').hidden=true;$('#mname').textContent='';$('#dsetup').hidden=true;$('#dbuild').hidden=true;$('#dimp').hidden=true;$('#dlist').hidden=false;
+  /* no name yet (or "Change name"): ask who is planning, and list the names already on this device */
+  if(!who){const os=owners();$('#dlist').innerHTML=`<h2>Who is planning?</h2>
+    <p class="lede">Type your name or your company's name. Your machines are kept under it, so each customer only sees their own. No email, no password.</p>
+    <form id="whof" class="row" autocomplete="off"><div><label for="whoin">Your name</label><input type="text" id="whoin" maxlength="40" placeholder="e.g. Dream Flight" required></div>
+      <div class="actions" style="align-self:end"><button type="submit" class="btn main">Open my machines</button></div></form>
+    <p class="warn" id="whoerr" role="alert"></p>
+    ${os.length?`<h3 style="margin:18px 0 8px">Names on this device</h3><div class="whos">${os.map(o=>`<button type="button" class="btn" data-who="${esc(o.name)}">${esc(o.name)} <small class="sum">${o.n} machine${o.n===1?'':'s'}</small></button>`).join('')}</div>`:''}
+    <p class="sum" style="margin-top:14px">Saved in this browser only: on another phone or laptop, type the same name there to start that device's list.</p>`;return}
   /* "Add machine" opens one screen with the three ways to start */
   if(addPick){$('#dlist').innerHTML=`<p class="stepno">Add machine ${nextNo()}</p><h2>How do you want to start?</h2>
     <p class="lede">Pick one. Every way ends with the same thing: the machine in 3D and the hole for every support rail.</p>
@@ -1871,8 +1889,8 @@ function renderDash(){
       <button type="button" class="mcard add opt" id="buildm"><span>2</span>Build it shelf by shelf<small class="sum">each shelf pusher or spiral, in your order</small></button>
       <button type="button" class="mcard add opt" id="importm"><span>3</span>Import a file or photo<small class="sum">Excel, CSV, PDF or a photo of a planogram: products, sizes, brands</small></button></div>
     <div class="actions"><button type="button" class="btn" id="addback">Back to my machines</button></div>`;const f=$('#addm2');if(f)f.focus();return}
-  $('#dlist').innerHTML=`<h2>Your machines</h2><p class="lede">Add a machine and get the hole for every support rail: answer a few questions, build it shelf by shelf, or import a file or photo.</p>
-  <div class="mgrid">${[...machines].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
+  $('#dlist').innerHTML=`<div class="whobar"><div><h2>Your machines</h2><p class="sum" style="margin:2px 0 0">Showing machines for <b style="color:var(--redink)">${esc(who)}</b></p></div><button type="button" class="btn" id="whochg">Change name</button></div><p class="lede">Add a machine and get the hole for every support rail: answer a few questions, build it shelf by shelf, or import a file or photo.</p>
+  <div class="mgrid">${machines.filter(mine).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).map(m=>`<div class="mcard"><h3>${esc(m.name)}</h3>
     <p class="sum">${m.holes||DEF.slots} holes · ${m.hasP?`${m.pushers} pusher shel${m.pushers===1?'f':'ves'}`:''}${m.hasP&&m.hasS?' · ':''}${m.hasS?`${m.spirals} spiral shel${m.spirals===1?'f':'ves'}`:''}</p>
     ${m.hasP?`<p class="sum">Drinks: ${m.drinks.length}</p>`:''}${m.hasS?`<p class="sum">Snacks: ${m.snacks.length}</p>`:''}
     ${delAsk===m.id?`<p class="warn" role="alert">Delete ${esc(m.name)}? Its shelves and products are removed from this device.</p><div class="actions"><button type="button" class="btn main" data-delyes="${m.id}">Yes, delete</button><button type="button" class="btn" data-delno="1">Keep it</button></div>`
@@ -1880,7 +1898,7 @@ function renderDash(){
     <button type="button" class="mcard add" id="addm"><span>+</span>Add machine ${nextNo()}<small class="sum">questions, shelf by shelf, or a file or photo</small></button></div>`;
 }
 /* lowest number no machine uses yet, so deleting Machine 1 frees "Machine 1" again */
-const nextNo=()=>{let n=1;while(machines.some(m=>m.name.trim().toLowerCase()===`machine ${n}`))n++;return n};
+const nextNo=()=>{let n=1;while(machines.some(m=>mine(m)&&m.name.trim().toLowerCase()===`machine ${n}`))n++;return n};
 function startSetup(m){draft=m?JSON.parse(JSON.stringify(m)):{id:Date.now().toString(36),name:`Machine ${nextNo()}`,hasP:false,hasS:false,holes:S.slots,pushers:Math.min(S.owned,maxPushers())||6,spirals:2,drinks:[],snacks:[]};step=0;renderStep()}
 /* snacks: one product per spiral shelf, so only its name and height */
 const SP_FULL=()=>SP_LANES*SP_CAP;
@@ -1931,7 +1949,10 @@ $('#dsetup').addEventListener('click',e=>{const t=e.target.closest('button');if(
     const i=machines.findIndex(x=>x.id===d.id),old=machines[i];
     if(old&&((old.holes||54)!==d.holes||old.pushers!==d.pushers||JSON.stringify(old.drinks)!==JSON.stringify(d.drinks)||old.hasS!==d.hasS||old.spirals!==d.spirals||JSON.stringify(old.snacks)!==JSON.stringify(d.snacks))){d.layout=null;d.spLayout=null}
     if(i>=0)machines[i]=d;else machines.push(d);saveM();openMachine(d.id)}});
+$('#dlist').addEventListener('submit',e=>{if(e.target.id!=='whof')return;e.preventDefault();const v=clean($('#whoin').value);if(!v){$('#whoerr').textContent='Type a name first.';return}setWho(v)});
 $('#dlist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delm&&!t.dataset.delno&&!t.dataset.delyes)delAsk=null;
+  if(t.id==='whochg'){who='';save('vsp-who','');addPick=false;renderDash();const i=$('#whoin');if(i)i.focus();return}
+  if(t.dataset.who){setWho(t.dataset.who);return}
   if(t.id==='addm'){addPick=true;return renderDash()}
   if(t.id==='addback'){addPick=false;renderDash();const a=$('#addm');if(a)a.focus();return}
   if(t.id==='addm2'){addPick=false;return startSetup(null)}
@@ -2231,7 +2252,7 @@ function story2D(){SR=null;const cv=$('#storyc');if(!cv)return;const c2=document
 /* ---------- landing: word splits, particles, bar, reveals, links, the one scroll timeline, the one render loop ---------- */
 /* ---------- narrated demo: a spoken, captioned walkthrough of every feature, played in the live 3D planner ----------
    it runs on a sample machine; the user's own machines are saved first and put back when it closes */
-const DKEYS=['vsp-m','vsp-s6','vsp2-p','vsp2-l'],DBK='vsp-demo-backup';
+const DKEYS=['vsp-m','vsp-s6','vsp2-p','vsp2-l','vsp-who'],DBK='vsp-demo-backup';
 let dm=null;
 const dwait=ms=>new Promise(r=>setTimeout(r,ms));
 const live=tok=>!!dm&&tok===dm.tok;
@@ -2252,8 +2273,8 @@ function demoMachine(){const fl=P_FULL();return {id:'demo-tour',name:'Demo machi
   snacks:[{name:'Walkers crisps',h:16,qty:SP_FULL()}],layout:null,spLayout:null}}
 const DSTEPS=[
  {n:'Welcome',el:'#planner',say:`Welcome to Vendly, the vending shelf planner. This narrated demo shows every feature on a sample machine, in 3D. Your own machines are kept safe and come back when the demo ends.`,
-  act:async()=>{if(!$('#sheet').hidden)closeSheet();if(!$('#chatbox').hidden)closeChat();if(!$('#planbody').hidden)renderDash();toPlanner()}},
- {n:'Your machines',el:'.mgrid',say:`This is the machines dashboard. Add machine asks a few questions about your shelves and drinks. Build a machine lets you list the shelves from the bottom up, in your own order.`},
+  act:async()=>{if(!$('#sheet').hidden)closeSheet();if(!$('#chatbox').hidden)closeChat();if(!who){who='Demo';save('vsp-who',who)}addPick=false;if(!$('#planbody').hidden||!$('.mgrid'))renderDash();toPlanner()}},
+ {n:'Your machines',el:'.mgrid',say:`This is the machines dashboard. Each name keeps its own machines. Add machine gives three ways to start: answer a few questions, build it shelf by shelf, or import a file or photo of a planogram.`},
  {n:'Open a machine',el:'#minfo',say:`Let us open a sample machine. It has three pusher shelves for drinks, and one spiral shelf for snacks at the top.`,
   act:async()=>{const m=demoMachine();machines=machines.filter(x=>x.id!==m.id);machines.push(m);saveM();openMachine(m.id);tabTo('fill');await dwait(300);showStage()}},
  {n:'The 3D machine',el:'.stage',say:`This is the machine in 3D, at true scale. Drag to turn it, and scroll or pinch to zoom in and out.`,

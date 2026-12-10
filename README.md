@@ -88,7 +88,9 @@ Change the pusher values in the Measurements tab.
 
 ## Machines
 
-The page opens on a dashboard of machines. Add a machine, answer the questions (pushers, spirals or
+The dashboard first asks for a name (a person or company, no email or password). Each machine is kept under
+that name and the dashboard shows only that name's machines; **Change name** switches, and the names already used on
+the device are listed to pick from. Machines made before names existed go to the first name typed. The page opens on a dashboard of machines. Add a machine, answer the questions (pushers, spirals or
 both; how many holes on each side rail and how many shelves of each; then for each pusher shelf the
 one drink it holds and for each spiral shelf the one snack it holds, with their heights) and the plan
 opens. One product fills a whole shelf. A machine with fewer holes keeps the same 2.074 cm hole spacing, so its
