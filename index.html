@@ -365,7 +365,7 @@ body.in-demo .fab{display:none}
     <div class="scv"><canvas id="storyc" aria-hidden="true"></canvas></div>
     <div class="sfade" aria-hidden="true"></div>
     <div class="spanels">
-      <article class="sp" data-s="0"><p class="kick">01 · Your machine</p><h2 class="words reveal">Plan it before you touch it.</h2><p>Vendly works out the inside of your vending machine: which hole every shelf goes in, so every drink and snack fits.</p></article>
+      <article class="sp" data-s="0"><p class="kick">01 · Your machine</p><h2 class="words reveal">Plan it before you touch it.</h2><p>Vendly works out the inside of your vending machine: where every shelf goes, so every drink and snack fits.</p></article>
       <article class="sp" data-s="1"><p class="kick">02 · Side rails</p><h2 class="words">One rail. Every hole counted.</h2>
         <div class="cnts"><div><b data-c="rail">0</b><span>cm rail</span></div><div><b data-c="slots">0</b><span>holes</span></div><div><b data-c="step">0.00</b><span>cm hole to hole</span></div></div></article>
       <article class="sp" data-s="2"><p class="kick">03 · Support rails</p><h2 class="words">Support rails clip into the holes.</h2><p>Every shelf sits on a pair of support rails: 4.8 cm for pusher shelves, 7 cm for spiral shelves.</p></article>
@@ -1871,13 +1871,27 @@ function studioEnv(r){if(!THREE.PMREMGenerator)return null;
   const pl=(w,h,c,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx,ry,0);es.add(m)};
   pl(14,6,'#ffffff',0,10,0,Math.PI/2,0);pl(2,12,'#d9dce0',-10,2,-2,0,Math.PI/2);pl(2,12,'#b9bcc2',10,2,2,0,-Math.PI/2);pl(16,1.6,'#c8913f',0,-6,-9,0,0);pl(6,3,'#fff1dc',0,3,10,0,Math.PI);
   const g=new THREE.PMREMGenerator(r),t=g.fromScene(es,.04).texture;g.dispose();return t}
-const tagS=(t)=>sprite(t,{color:'#17130c',bg:'#E0B467',size:30,scale:.06});
+/* the LED screen on the door: Vendly, a menu of drinks and snacks, and the call to plan */
+function screenTex(){const c=document.createElement('canvas');c.width=512;c.height=800;const x=c.getContext('2d'),W=512,H=800;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#141417');g.addColorStop(1,'#060607');x.fillStyle=g;x.fillRect(0,0,W,H);
+  drawMark(x,W/2-56,40,112,'#E0B467');
+  x.textAlign='center';x.fillStyle='#EDEAE4';x.font='700 64px Oswald, Inter, sans-serif';x.fillText('VENDLY',W/2,215);
+  x.fillStyle='#E0B467';x.font='600 22px Inter, sans-serif';x.fillText('PLAN EVERY SHELF · FILL EVERY LANE',W/2,252);
+  const tiles=['Coke 500 ml','Sprite 500 ml','Water 500 ml','Lucozade 380 ml','Monster 500 ml can','Orange juice 330 ml','Red Bull 250 ml can','Fanta 330 ml can','Walkers crisps','Doritos','KitKat','Galaxy'];
+  tiles.forEach((n,i)=>{const cx=48+(i%3)*144,cy=290+Math.floor(i/3)*104,st=prodStyle(n,colorOf(n));
+    x.fillStyle='#1d1d21';x.beginPath();x.roundRect?x.roundRect(cx,cy,128,90,12):x.rect(cx,cy,128,90);x.fill();
+    x.fillStyle=st.label;x.fillRect(cx+44,cy+12,40,50);x.fillStyle=st.text;x.font='700 11px Inter, sans-serif';x.fillText(n.split(' ')[0],cx+64,cy+42);
+    x.fillStyle='#d6d0c4';x.font='600 14px Inter, sans-serif';x.fillText(n.replace(/ \d.*$/,''),cx+64,cy+80)});
+  x.fillStyle='#C8913F';x.beginPath();x.roundRect?x.roundRect(96,722,320,52,26):x.rect(96,722,320,52);x.fill();
+  x.fillStyle='#17130c';x.font='700 22px Inter, sans-serif';x.fillText('TAP TO START',W/2,756);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
 const GAP_STEPS=4;
 function initStory(){
   const cv=$('#storyc');if(!cv||SR)return;
-  try{SR=new THREE.WebGLRenderer({canvas:cv,antialias:!LOW,alpha:true})}catch(e){SR=null}
+  try{SR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){SR=null}
   if(!SR||!SR.getContext())return story2D();
-  SR.setPixelRatio(Math.min(devicePixelRatio,LOW?1.5:2));
+  /* smooth edges everywhere: without them the thin rails and holes flicker as the camera moves, which looks like shaking */
+  SR.setPixelRatio(Math.min(Math.max(devicePixelRatio,1),2));
   SS=new THREE.Scene();SC=new THREE.PerspectiveCamera(30,1,1,5000);
   try{SS.environment=studioEnv(SR)}catch(e){}
   SS.add(new THREE.HemisphereLight('#fff6ea','#0c0c0c',.45));
@@ -1886,32 +1900,34 @@ function initStory(){
   const chrome=new THREE.MeshStandardMaterial({color:'#e4e6e9',roughness:.16,metalness:1}),body=new THREE.MeshStandardMaterial({color:'#131315',roughness:.28,metalness:.6}),
     green=new THREE.MeshStandardMaterial({color:'#1F4D3F',roughness:.38,metalness:.35}),back=new THREE.MeshStandardMaterial({color:'#12271f',roughness:.85,metalness:.05}),
     railM=new THREE.MeshStandardMaterial({color:'#8d9198',roughness:.3,metalness:.9});
-  /* cabinet: back, base, top, right side panel with the logo; the left side is glass so the rails show */
+  /* cabinet: back, base, top, steel left side, green right side panel with the logo */
   M.add(box(W,H,1,back,0,H/2,-D/2),box(W+12,Y0,D+8,body,0,Y0/2,0),box(W+12,3,D+8,body,0,H+1.5,0),box(3,H+4,D+8,green,W/2+3,H/2,0),
-    logoPlane(Math.min(D*.62,H*.4),W/2+4.56,H*.62,0,Math.PI/2),glassPane(D+6,H-Y0-1,-W/2-3,(Y0+H)/2,0,Math.PI/2),floorShadow(W+90,D+90));
-  /* the glass door, hinged on the left, with its steel frame */
+    logoPlane(Math.min(D*.62,H*.4),W/2+4.56,H*.62,0,Math.PI/2),box(3,H+4,D+8,body,-W/2-3,H/2,0),floorShadow(W+90,D+90));
+  /* the solid door with its LED screen, hinged on the left, with a steel frame */
   const door=new THREE.Group(),hx=-W/2-1.5,hz=D/2+4.2;door.position.set(hx,0,hz);M.add(door);SG.door=door;
-  const gp=glassPane(W+3,H-Y0-1,0,0,0);gp.position.set(W/2+1.5,(Y0+H)/2,0);door.add(gp);
+  const dw=W+3,dh=H-Y0-1,dy=(Y0+H)/2;door.add(box(dw,dh,1.6,body,dw/2,dy,0));
+  const sw=dw*.8,shh=Math.min(dh*.72,sw*1.5625);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(sw,shh),new THREE.MeshBasicMaterial({map:screenTex()}));scr.position.set(dw/2,dy+dh*.08,1.08);door.add(scr);
+  door.add(box(sw+2,shh+2,.2,new THREE.MeshStandardMaterial({color:'#050505',roughness:.1,metalness:.2}),dw/2,dy+dh*.08,.9));
+  door.add(box(dw*.36,5,1,chrome,dw/2,Y0+8,1.2));
   [[-W/2-1.5,H/2,2,H,2],[W/2+1.5,H/2,2,H,2],[0,H+.5,W+5,2,2],[0,Y0-.5,W+5,2,2]].forEach(([x,y,w,h,d])=>door.add(box(w,h,d,chrome,x-hx,y,-1.2)));
   /* side rails, front and back on both sides; the left ones carry every hole, lit one by one */
   for(const sx of [-1,1])for(const fz of [1,-1])M.add(box(.6,S.rail,5,railM,sx*(W/2-.4),Y0+S.rail/2,fz*(D/2-6)));
   const hm=new THREE.InstancedMesh(new THREE.BoxGeometry(.45,1.1,1.7),new THREE.MeshBasicMaterial({color:'#ffffff'}),S.slots*2),o=new THREE.Object3D(),off=new THREE.Color('#26262a');let n=0;
-  for(const fz of [1,-1])for(let k=1;k<=S.slots;k++){o.position.set(-W/2-.2,sy(k)-.55,fz*(D/2-6));o.updateMatrix();hm.setMatrixAt(n,o.matrix);hm.setColorAt(n++,off)}
+  for(const fz of [1,-1])for(let k=1;k<=S.slots;k++){o.position.set(-W/2+.75,sy(k)-.55,fz*(D/2-6));o.updateMatrix();hm.setMatrixAt(n,o.matrix);hm.setColorAt(n++,off)}
   M.add(hm);SG.hm=hm;SG.lit=-1;
-  const dg=new THREE.BoxGeometry(.7,S.rail,.7);dg.translate(0,S.rail/2,0);const dim=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:'#E0B467'}));dim.position.set(-W/2-9,Y0,D/2-6);M.add(dim);SG.dim=dim;
+  const dg=new THREE.BoxGeometry(.7,S.rail,.7);dg.translate(0,S.rail/2,0);const dim=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:'#E0B467'}));dim.position.set(-W/2+3,Y0,D/2-2);M.add(dim);SG.dim=dim;
   /* shelves: support rails and tray are moved separately; drinks and snacks start hidden */
   const lanes=[],shelves=[],keep=LOW?3:FX.storyBottles+2;
   storyShelves().forEach((s,i)=>{const g=s.sp?spiralMesh({...s,row:0}):shelfMesh({...s,row:0},false),sps=[];g.traverse(c=>{if(c.isSprite)sps.push(c)});sps.forEach(c=>c.parent.remove(c));
     g.position.y=shy(s.slot);M.add(g);const tr=g.userData.tray,rails=g.children.find(c=>c!==tr);
-    const tag=tagS(`hole ${lab(s.slot)}`);tag.position.set(-W/2-12,LF+S.sink,D/2-6);g.add(tag);
-    const sh={g,tr,rails,tag,slot:s.slot,sp:!!s.sp,hh:s.hh,lanes:[]};shelves.push(sh);
+    const sh={g,tr,rails,slot:s.slot,sp:!!s.sp,hh:s.hh,lanes:[]};shelves.push(sh);
     (tr.userData.lanes||[]).forEach(l=>{l.items.splice(keep).forEach(x=>x.parent.remove(x));if(!l.items.length)return;
       l.items.forEach(x=>{x.userData.by=x.position.y;x.visible=false});if(l.pusher){l.pzF=l.zs(l.items.length-1)-l.r-.9;l.pusher.position.z=l.pz0}sh.lanes.push(l)})});
   /* the gap check: the second shelf starts a few holes too low, then steps up to the hole the maths gives */
   const a=shelves[0],b=shelves[1];
-  if(a&&b){b.lowTag=tagS(`hole ${lab(b.slot-GAP_STEPS)}`);b.lowTag.position.copy(b.tag.position);b.g.add(b.lowTag);
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),new THREE.MeshBasicMaterial({color:'#ff6a4d'}));bar.position.set(W/2-5,0,(D-12)/2+3);M.add(bar);
-    const lbl=sprite(`tallest ${f1(a.hh)} cm → ${gap(a.hh)} holes`,{color:'#17130c',bg:'#E0B467',size:30,scale:.06});M.add(lbl);SG.gap={a,b,bar,lbl}}
+  if(a&&b){const bar=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.8),new THREE.MeshBasicMaterial({color:'#ff6a4d'}));bar.position.set(W/2-5,0,(D-12)/2+3);M.add(bar);
+    SG.gap={a,b,bar}}
   SG.shelves=shelves;SG.lanes=shelves.slice(SG.gap?1:0).flatMap(s=>s.lanes);SG.lanes0=SG.gap?a.lanes:[];
   SG.N=shelves.reduce((t,s)=>t+s.lanes.length,0);
   /* a warm floor for the last shot, and warm light inside once the lanes fill */
@@ -1922,8 +1938,8 @@ function initStory(){
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));glow.scale.set(110,110,1);glow.position.set(W/2+10,H*.62,0);M.add(glow);SG.glow=glow;
   /* camera keyframes [t, camera, target], heights from the machine's middle; the moves are slow and never pass through the machine */
   const g0=a?shy(a.slot)+LF-cy:-40,g1=b?shy(b.slot)+LF-cy:-10,gm=(g0+g1)/2;
-  SG.KEYS=[[0,[80,30,420],[0,0,0]],[.1,[50,22,380],[0,-2,0]],[.16,[-170,14,210],[-W/2,0,0]],[.27,[-165,-6,170],[-W/2,-4,0]],
-    [.33,[-110,12,260],[0,-4,0]],[.42,[-70,8,250],[0,-4,0]],[.48,[50,6,250],[0,-6,0]],[.55,[40,0,230],[0,-8,0]],
+  SG.KEYS=[[0,[80,30,420],[0,0,0]],[.1,[50,22,380],[0,-2,0]],[.16,[120,16,320],[-W/2+10,0,4]],[.27,[105,-4,295],[-W/2+10,-4,4]],
+    [.33,[90,12,260],[0,-4,0]],[.42,[70,8,250],[0,-4,0]],[.48,[50,6,250],[0,-6,0]],[.55,[40,0,230],[0,-8,0]],
     [.6,[34,gm+10,225],[-4,gm,0]],[.71,[28,gm+8,212],[-4,gm,0]],[.76,[30,0,240],[0,-6,0]],[.86,[20,4,265],[0,-4,0]],[1,[150,46,440],[0,-4,0]]];
   const box2=cv.parentElement;let lw=0,lh=0;const rs=()=>{const w=box2.clientWidth,h=box2.clientHeight;if(!w||!h)return;
     /* phones: the address bar sliding in and out changes the height a little; ignore that so the view does not jump */
@@ -1936,10 +1952,11 @@ function dropLane(l,lp){const m=l.items.length;if(l.pusher)l.pusher.position.z=l
   l.items.forEach((o,q)=>{const s=clamp01((lp-.15-(m-1-q)*.08)/.4);o.visible=s>0;o.position.y=o.userData.by+12*(1-ease(s))})}
 function gapState(t){const u=clamp01((t-.62)/.08)*GAP_STEPS,k=Math.min(GAP_STEPS,Math.floor(u+1e-6));return {off:GAP_STEPS-Math.min(GAP_STEPS,k+ease(clamp01((u-k)*2.5))),k,ok:u>=GAP_STEPS-1e-6}}
 function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const t=story.t,K=SG.KEYS,k=SG.k||1,cy=Y0+S.rail*.55;
-  let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],u=sm(clamp01((t-a[0])/(b[0]-a[0]))),L=(j,q)=>a[j][q]+(b[j][q]-a[j][q])*u;
+  let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],a0=K[Math.max(0,i-1)],b1=K[Math.min(K.length-1,i+2)],u=clamp01((t-a[0])/(b[0]-a[0])),u2=u*u,u3=u2*u,
+    L=(j,q)=>{const p0=a0[j][q],p1=a[j][q],p2=b[j][q],p3=b1[j][q];return .5*(2*p1+(p2-p0)*u+(2*p0-5*p1+4*p2-p3)*u2+(3*p1-p0-3*p2+p3)*u3)};
   SC.position.set(L(1,0)*k,cy+L(1,1),L(1,2)*k);SC.lookAt(L(2,0),cy+L(2,1),L(2,2));
-  /* a) the door swings open, and closes again at the end */
-  SG.door.rotation.y=-1.75*ease(clamp01((t-.05)/.07))*(1-ease(clamp01((t-.88)/.07)));
+  /* a) the door with its LED screen swings open and stays open */
+  SG.door.rotation.y=-1.75*ease(clamp01((t-.05)/.07));
   /* b) the holes light up from the bottom and the rail bar grows */
   const fb=clamp01((t-.15)/.11),lit=Math.round(fb*S.slots);
   if(lit!==SG.lit){SG.lit=lit;const on=new THREE.Color('#f3d595'),off=new THREE.Color('#26262a');for(let j=0;j<S.slots;j++){const c=j<lit?on:off;SG.hm.setColorAt(j,c);SG.hm.setColorAt(j+S.slots,c)}SG.hm.instanceColor.needsUpdate=true}
@@ -1947,13 +1964,12 @@ function storyRender(){if(!story.dirty||!SG.KEYS)return;story.dirty=false;const 
   /* c) support rails clip into their holes, bottom first; d) the shelves slide in on them */
   const n=SG.shelves.length,G=SG.gap,gs=G?gapState(t):null;
   SG.shelves.forEach((s,j)=>{const st=n>1?j/(n-1):0;slideIn(s.rails,clamp01((t-.3-st*.07)/.035),46);slideIn(s.tr,clamp01((t-.44-st*.07)/.04),70);
-    const gapView=t>.56&&t<.74,mine=G&&(s===G.a||s===G.b);s.tag.visible=t>.3+st*.07&&t<.86&&!(G&&s===G.b&&!gs.ok)&&(!gapView||mine);if(s.lowTag)s.lowTag.visible=t>.3+st*.07&&!gs.ok});
+});
   /* e) the gap check: drinks go on the bottom shelf, the shelf above steps up hole by hole, the bar turns green when they fit */
   if(G){G.b.g.position.y=shy(G.b.slot)-gs.off*P();
     const p0=clamp01((t-.57)/.05)*G.a.lanes.length;G.a.lanes.forEach((l,j)=>dropLane(l,clamp01(p0-j)));
     const y0=shy(G.a.slot)+LF,y1=G.b.g.position.y+LF+S.sink-S.support,show=t>.57&&t<.74;
-    G.bar.visible=G.lbl.visible=show;G.bar.position.y=(y0+y1)/2;G.bar.scale.y=Math.max(.1,y1-y0);G.bar.material.color.set(gs.ok?'#5fd38a':'#ff6a4d');
-    G.lbl.position.set(IW()/2-16,y1+3,(D-12)/2+4)}
+    G.bar.visible=show;G.bar.position.y=(y0+y1)/2;G.bar.scale.y=Math.max(.1,y1-y0);G.bar.material.color.set(gs.ok?'#5fd38a':'#ff6a4d');}
   /* f) every other lane fills, warm light inside */
   const fill=clamp01((t-.73)/.11)*SG.lanes.length;SG.lanes.forEach((l,j)=>dropLane(l,clamp01(fill-j)));
   SG.warm.intensity=.75*clamp01((t-.7)/.08);
@@ -1967,7 +1983,7 @@ function storyUI(t){const fb=clamp01((t-.15)/.11),N=SG.N||story.N,n0=SG.lanes0?S
   const done=Math.min(N,(t>.62?n0:Math.floor(clamp01((t-.57)/.05)*n0+1e-6))+Math.floor(clamp01((t-.73)/.11)*nr+1e-6));
   setC('rail',Math.round(fb*S.rail));setC('slots',Math.round(fb*S.slots));setC('step',(fb*P()).toFixed(2));setC('lanes',done);setC('lanesT',N);
   const sh=storyShelves(),a=sh[0],b=sh[1];
-  if(a&&b){const g=gapState(t),at=b.slot-Math.round(g.off);setC('gapst',g.ok?`Hole ${lab(b.slot)}: the drinks fit ✓`:`Hole ${lab(at)}: too low, the drinks touch`);document.querySelectorAll('[data-c="gapst"]').forEach(e=>e.classList.toggle('ok',g.ok))}
+  if(a&&b){const g=gapState(t),at=b.slot-Math.round(g.off);setC('gapst',g.ok?'Right hole: the drinks fit ✓':'Too low: the drinks touch the shelf above');document.querySelectorAll('[data-c="gapst"]').forEach(e=>e.classList.toggle('ok',g.ok))}
   const st=WIN.findIndex(([,b])=>t<b||b===1);dots.forEach((d,i)=>d.setAttribute('aria-current',i===st?'step':'false'))}
 /* no WebGL: a flat drawing of the same machine */
 function story2D(){SR=null;const cv=$('#storyc');if(!cv)return;const c2=document.createElement('canvas');c2.className='s2d';c2.setAttribute('role','img');c2.setAttribute('aria-label','Drawing of the vending machine with its shelves and drinks');cv.replaceWith(c2);
@@ -2112,7 +2128,7 @@ function boot(){
   story.N=storyShelves().reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.lanes,0),0);
   dots.forEach((d,i)=>d.addEventListener('click',()=>{if(!tl)return;const s=tl.scrollTrigger,f=i?WIN[i][0]+.05:0;scrollTo({top:Math.round(s.start+f*(s.end-s.start))+1,behavior:reduce?'auto':'smooth'})}));
   if(!rm){gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});const bar=document.getElementById('sbar'),panels=[...document.querySelectorAll('.sp')];
-    tl=gsap.timeline({scrollTrigger:{trigger:'#spin',pin:true,start:'top top',end:()=>'+='+Math.round(innerHeight*(innerWidth<760?FX.pinMobile:FX.pinDesktop)),scrub:.6,anticipatePin:1,invalidateOnRefresh:true,
+    tl=gsap.timeline({scrollTrigger:{trigger:'#spin',pin:true,start:'top top',end:()=>'+='+Math.round(innerHeight*(innerWidth<760?FX.pinMobile:FX.pinDesktop)),scrub:1,anticipatePin:1,invalidateOnRefresh:true,
       onUpdate:s=>{bar.style.transform=`scaleX(${s.progress.toFixed(4)})`},onToggle:s=>bar.classList.toggle('on',s.isActive)}});
     tl.to(story,{t:1,duration:10,ease:'none',onUpdate:()=>{story.dirty=true;storyUI(story.t)}},0);
     panels.forEach((p,i)=>{const [a,b]=WIN[i],ws=p.querySelectorAll('.w>span');
