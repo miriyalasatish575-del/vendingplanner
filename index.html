@@ -1701,10 +1701,11 @@ function readGrid(rows){const shelves=[];let title='';
     if(lanes.length)shelves.push({kind,lanes})}
   return {title,shelves}}
 /* match a planogram name to the product list: same brand first word, most words in common */
-/* two words match when they share their first 5 letters (creaming / cream soda, immune / immunity) */
+/* two words match when they share their first 5 letters (creaming / cream soda, immune / immunity);
+   words in the list name that the planogram name lacks count against it (Peri Peri Biltong is not plain Beef Biltong) */
 const sameW=(a,b)=>a===b||(a.length>=5&&b.length>=5?a.slice(0,5)===b.slice(0,5):(a.length>=4&&b.startsWith(a))||(b.length>=4&&a.startsWith(b)));
 function matchProd(name,list){const t=toks(name),b=t[0];let best=null,bs=0,tie=false;
-  list.forEach(p=>{const pt=toks(p.name);let s=pt.filter(w=>t.some(x=>sameW(w,x))).length;if(pt[0]===b)s+=.5;if(s>bs){bs=s;best=p;tie=false}else if(s===bs)tie=true});
+  list.forEach(p=>{const pt=toks(p.name);const hit=pt.filter(w=>t.some(x=>sameW(w,x))).length;let s=hit-.5*(pt.length-hit);if(pt[0]===b)s+=.5;if(s>bs){bs=s;best=p;tie=false}else if(s===bs)tie=true});
   return bs>=1.5&&!(tie&&bs<2.5)?best:null}
 async function readBook(file){const ext=(file.name.split('.').pop()||'').toLowerCase(),buf=await file.arrayBuffer();
   if(ext==='pdf'){if(!window.pdfjsLib)await loadJS(LIBS.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
