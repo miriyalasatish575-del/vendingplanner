@@ -31,10 +31,16 @@ Every push to `main` updates the live site.
 
 ## Landing page and effects
 
-The page opens on an animated hero, then a pinned scroll story (Measure, Pick, Fill, Ready) drawn with
-Three.js and driven by one GSAP ScrollTrigger timeline, then the planner itself in `#planner` (nothing
-scrolls or pins inside it). The Vendly logo (a vending machine with a glass front and two bottles) is drawn in SVG inside the page
-(symbol `#vmark`, and `MARK_PATH` for the 3D side panel); the favicon is `assets/mark.svg`.
+The page opens on a spotlit hero, then a pinned, cinematic scroll story drawn with Three.js and driven by
+one GSAP ScrollTrigger timeline, in six shots: one chrome spiral turning in the dark, the machine floating
+apart, every part flying back into place, an x-ray down the rail as every hole lights up, through the glass
+as the lanes fill under warm light, and a pull-back to the finished machine on a warm floor. Then comes the
+planner itself in `#planner` (nothing scrolls or pins inside it).
+
+Look: near-black, graphite and brushed steel, with brass `#C8913F` and emerald `#1F4D3F` highlights;
+Oswald capitals for headings and Inter for text. The Vendly logo (a vending machine with a glass front and
+two bottles, in brass on a graphite tile) is drawn in SVG inside the page (symbol `#vmark`, and `MARK_PATH`
+for the 3D side panel); the favicon is `assets/mark.svg`.
 
 ## Demo with voice and captions
 
