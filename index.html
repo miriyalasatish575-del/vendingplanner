@@ -1672,10 +1672,9 @@ $('#dbuild').addEventListener('click',e=>{const t=e.target.closest('button');if(
    or the height of a "dia x height" can). The shelves then go through the same build maths as "Build a machine". */
 let imp=null;
 const LIBS={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'};
-/* photo reading (OCR) runs in the browser with Tesseract: no upload, no key */
-const OCR_OPT={workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
-  langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
+  pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',ocr:'ocr/tesseract.min.js'};
+/* photo reading (OCR) runs in the browser with Tesseract: no upload, no key. Its files sit in ocr/ on this site, so no CDN is needed */
+const OCR_OPT=()=>{const u=p=>new URL(p,location.href).href;return {workerPath:u('ocr/worker.min.js'),corePath:u('ocr/'),langPath:u('ocr/')}};
 const clean=v=>v==null?'':String(v).replace(/\s+/g,' ').trim();
 const toks=s=>clean(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!/^(the|and|with|bar|drink|natural|core|hydration|liquid|sachets|impulse|\d+[a-z]{0,2})$/.test(w));
 /* height in cm from a dimensions text: "53 mm dia x 165 mm" -> 16.5, "95 x 40 x 18 mm" -> 9.5, "20 cm" -> 20 */
@@ -1772,10 +1771,13 @@ function renderImport(){const I=imp,box=$('#dimp');
    - a planogram: every line of prices (£3.49 £3.49 …) is one shelf, each price one lane; the names are the line above,
      the pitch is the line of whole numbers below, and "Spiral" / "Pusher" nearby gives the shelf type;
    - otherwise a product list: the header row (Product, Dimensions …) sets the columns, as in a spreadsheet. */
-async function prepImg(file){const bm=await createImageBitmap(file),k=Math.min(4,Math.max(1,2400/bm.width)),
-  c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');
+async function decodeImg(file){try{return await createImageBitmap(file)}catch(e){
+    return await new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>ok(im);im.onerror=()=>no(new Error('this photo type cannot be opened here: save it as JPG or PNG'));im.src=u})}}
+/* about 2400 px wide (small screenshots are enlarged, big phone photos shrunk) and at most 8 million pixels, so phones keep up */
+async function prepImg(file){const bm=await decodeImg(file),bw=bm.width||bm.naturalWidth,bh=bm.height||bm.naturalHeight,k=Math.min(4,2400/bw,Math.sqrt(8e6/(bw*bh))),
+  c=document.createElement('canvas');c.width=Math.round(bw*k);c.height=Math.round(bh*k);const x=c.getContext('2d');
   x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);const W=c.width,H=c.height,im=x.getImageData(0,0,W,H),d=im.data,
-    I=new Float64Array((W+1)*(H+1)),r=Math.max(10,Math.round(W/90));
+    I=new Uint32Array((W+1)*(H+1)),r=Math.max(10,Math.round(W/90));
   for(let i=0;i<d.length;i+=4)d[i]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
   /* local threshold: a pixel is ink when it is darker than the area around it, so dark text on green or grey cells still reads */
   for(let y=0;y<H;y++){let row=0;for(let X=0;X<W;X++){row+=d[(y*W+X)*4];I[(y+1)*(W+1)+X+1]=I[y*(W+1)+X+1]+row}}
@@ -1784,7 +1786,7 @@ async function prepImg(file){const bm=await createImageBitmap(file),k=Math.min(4
   for(let i=0;i<d.length;i+=4){d[i+1]=d[i+2]=d[i];d[i+3]=255}
   x.putImageData(im,0,0);return {c,k}}
 async function readPhoto(file,prog){if(!window.Tesseract)await loadJS(LIBS.ocr);const {c,k}=await prepImg(file);
-  const w=await Tesseract.createWorker('eng',1,{...OCR_OPT,logger:m=>{if(m.status==='recognizing text')prog(m.progress)}});
+  const w=await Tesseract.createWorker('eng',1,{...OCR_OPT(),logger:m=>{if(m.status==='recognizing text')prog(m.progress)}});
   try{await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});const {data}=await w.recognize(c);
     return data.words.filter(o=>o.confidence>20&&/[a-z0-9£]/i.test(o.text)).map(o=>({t:o.text.trim(),x0:o.bbox.x0/k,x1:o.bbox.x1/k,y0:o.bbox.y0/k,y1:o.bbox.y1/k}))}
   finally{w.terminate()}}
@@ -1824,7 +1826,7 @@ async function impPhoto(f){if(!f)return;imp={stage:'pick'};renderImport();const 
   try{const ws=await readPhoto(f,p=>say(`Reading the photo… ${Math.round(p*100)}%`)),lines=photoLines(ws),grid=photoGrid(lines);
     const rows=photoTable(lines),I=parseBook(rows.length?[{name:'photo',rows}]:[],f.name,grid.length?grid:null);
     if(!I.prods.length)throw new Error('none');imp={...I,stage:'check',file:f.name,photo:true};if(!grid.length)imp.mode='list';renderImport()}
-  catch(e){imp={stage:'pick',err:e.message==='none'?`No shelves or products found in that photo. Take it straight on, close enough that the names and prices are sharp, or use the Excel file.`:`Could not read that photo (${e.message}).`};renderImport()}}
+  catch(e){imp={stage:'pick',err:e.message==='none'?`No shelves or products found in that photo. Take it straight on, close enough that the names and prices are sharp, or use the Excel file.`:`Could not read that photo: ${e&&e.message||e}. Try again, or use the Excel file.`};renderImport()}}
 async function impFile(f){if(!f)return;if(/^image\//.test(f.type)||/\.(png|jpe?g|webp|heic|bmp)$/i.test(f.name))return impPhoto(f);imp={stage:'pick'};renderImport();$('#ierr').textContent='Reading '+f.name+'…';
   try{const I=parseBook(await readBook(f),f.name);if(!I.prods.length)throw new Error('none');imp={...I,stage:'check',file:f.name};renderImport()}
   catch(e){imp={stage:'pick',err:e.message==='none'?`No products found in ${f.name}. It needs a header row with a Product (or Name or SKU) column and a Dimensions, Height or Shelf type column.`:`Could not read ${f.name}. Try saving it as .xlsx or .csv.`};renderImport()}}
@@ -2328,7 +2330,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if
 const vis={p:false,s:false};
 function onScreen(el,f){if(!el)return;if(!('IntersectionObserver' in window))return f(true);new IntersectionObserver(es=>es.forEach(e=>f(e.isIntersecting)),{rootMargin:'120px'}).observe(el)}
 function frame(){if(R&&vis.p)tick();if(SR&&vis.s)storyRender();if(dm)demoFrame()}
-function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src.split('/').pop()+', check the internet connection'));document.head.appendChild(s)})}
 let tl=null;
 function boot(){
   const gs=!!(window.gsap&&window.ScrollTrigger),rm=reduce||!gs;document.documentElement.classList.add(rm?'rm':'mo');

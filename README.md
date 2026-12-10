@@ -109,7 +109,8 @@ same gap maths as Build a machine and opens the machine in 3D, with the brand, s
 final data sheet. Excel and PDF reading use SheetJS and pdf.js, loaded only when you import.
 
 A **photo or screenshot** works too. The photo is read on the device with Tesseract OCR; nothing is uploaded and
-no key is needed. Each line of prices (£3.49 £3.49 …) becomes a shelf and each price one lane. The names come from
+no key is needed. The OCR files (about 11 MB) are in `ocr/` on this site, so they load without a CDN, and only when
+a photo is imported. Big phone photos are shrunk to about 8 million pixels first. Each line of prices (£3.49 £3.49 …) becomes a shelf and each price one lane. The names come from
 the text above it, the pitch from the line of whole numbers below, and "Spiral" or "Pusher" nearby sets the shelf
 type. A photo of a product list is read by its header row. Names read from a photo can be corrected and heights
 typed on the check screen. Zoom in before taking a screenshot, because small text reads badly.
