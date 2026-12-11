@@ -17,6 +17,9 @@
 .sharebox .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:520px;width:100%;text-align:center}
 .sharebox canvas{width:min(78vw,380px);height:auto;background:#fff;border-radius:10px;padding:12px;image-rendering:pixelated}
 .sharebox input{width:100%;margin:10px 0}.sharebox a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.sharebox .actions{justify-content:center;flex-wrap:wrap}
+/* the 75-second video */
+.vsec{max-width:1080px;margin:0 auto;padding:90px 22px 40px;text-align:center}.vsec h2{margin:6px 0 10px}.vsec .lede{max-width:720px;margin:0 auto 22px}
+.vsec video{width:100%;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(200,145,63,.12)}
 #sheet{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto}
 #sheet .shin{max-width:1100px;margin:0 auto;padding:20px 18px 40px}
 #sheet h2{margin:10px 0 4px}#sheet h3{margin:18px 0 4px;font-size:17px}
@@ -260,7 +263,7 @@ html{scroll-padding-top:var(--bb)}
 .spanels{position:absolute;inset:0;z-index:2;pointer-events:none}
 .sp{position:absolute;left:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(540px,44vw);pointer-events:auto}
 .mo .sp:not([data-s="0"]){opacity:0;visibility:hidden}
-.sp .kick{font:700 13px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#E2B56B;margin:0 0 10px}
+.sp .kick,.vsec .kick{font:700 13px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#E2B56B;margin:0 0 10px}
 .sp h2{font:700 clamp(36px,5vw,72px)/1 Oswald,sans-serif;letter-spacing:.005em;text-transform:uppercase;margin:0 0 14px;color:#EDEAE4}
 .sp p{color:#c9c4ba;font-size:clamp(16px,1.4vw,19px);margin:0 0 12px;max-width:38ch}
 .cnts{display:flex;gap:24px;flex-wrap:wrap;margin-top:8px}
@@ -364,7 +367,7 @@ body.in-demo .fab{display:none}
     <div class="hlogo"><span class="hcirc"><svg class="hmark" viewBox="0 0 100 100" role="img" aria-label="Vendly logo"><use href="#vmark"/></svg></span><span class="hwm" aria-hidden="true">Vendly</span></div>
     <h1 class="htitle" id="htitle"><span class="w"><span style="--i:0">Plan</span></span> <span class="w"><span style="--i:1">every</span></span> <span class="w"><span style="--i:2">shelf.</span></span> <span class="w"><span style="--i:3">Fill</span></span> <span class="w"><span class="grad" style="--i:4">every lane.</span></span></h1>
     <p class="hsub">A free 3D planner for vending machines. Measure the rails, put every shelf in the right hole, fill the lanes and print the data sheet.</p>
-    <div class="hacts"><button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo · voice &amp; captions</button><a class="pill ghost" href="#planner">Open the planner</a></div>
+    <div class="hacts"><button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo · voice &amp; captions</button><a class="pill ghost" href="#video">Watch the video</a><a class="pill ghost" href="#planner">Open the planner</a></div>
     <a class="down" href="#story" aria-label="Scroll down to the machine"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </div>
   <div class="why">
@@ -398,6 +401,12 @@ body.in-demo .fab{display:none}
   </div>
 </section>
 
+<section class="vsec" id="video" aria-labelledby="vtitle">
+  <p class="kick">Vendly in 75 seconds</p><h2 id="vtitle">See what it does</h2>
+  <p class="lede">Side rails, holes and slots, support rails, the gap check, import from Excel, PDF or a photo, the 3D machine, the data sheet and QR sharing. With voice and captions.</p>
+  <video controls preload="none" playsinline poster="assets/vendly-video-poster.jpg" aria-label="Vendly video, 75 seconds, with voice and captions">
+    <source src="assets/vendly-video.mp4" type="video/mp4">Your browser cannot play this video. <a href="assets/vendly-video.mp4">Download it</a>.</video>
+</section>
 <section id="planner" aria-label="Vending shelf planner">
 <header class="top reveal">
   <div><h2 class="ptitle">Vending shelf planner</h2>
