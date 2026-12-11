@@ -45,19 +45,13 @@ Oswald capitals for headings and Inter for text. The Vendly logo (a vending mach
 two bottles, in brass on a graphite tile) is drawn in SVG inside the page (symbol `#vmark`, and `MARK_PATH`
 for the 3D side panel); the favicon is `assets/mark.svg`.
 
-## Demo with voice and captions
+## Demo video
 
-**Watch the demo** (top bar, hero, planner header and footer) plays a narrated walkthrough of every
-feature on a sample machine, in 3D: the dashboard, opening a machine, turning and zooming, the view
-buttons, pulling a shelf out, hole up and down, what fits, looking at a bottle, adding and removing a
-shelf in a hole, Measure, Support rails only, Next shelf, Fill machine and the fill animation, Pick a hole,
-Leftovers, Measurements, Machine now, the final data sheet and the helper chat.
-
-- The voice uses the browser's own speech (a British English voice when there is one); no audio files
-  and no API. Captions show each sentence and can be turned off with CC; 🔊 turns the voice off.
-- Play / pause, back and next buttons, and Escape or **Close demo** to stop.
-- Your own machines are copied aside before the demo starts and put back when it closes (also if the
-  tab was closed during the demo).
+**Watch the demo** (top bar, hero, planner header and footer) plays a 75-second video,
+`assets/vendly-video.mp4`, in a player over the page; the same video is in the *See what it does* section
+under the 3D story. It shows the side rails, holes and slots, support rails, the gap check, Add machine and
+import, the 3D machine, the data sheet and QR sharing, with voice and captions. Close or Escape stops it.
+The video loads only when someone presses play. (The older step-by-step narrated tour has been removed.)
 
 To turn effects down, change `FX` near the top of the script in `index.html`:
 

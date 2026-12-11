@@ -18,6 +18,9 @@
 .sharebox canvas{width:min(78vw,380px);height:auto;background:#fff;border-radius:10px;padding:12px;image-rendering:pixelated}
 .sharebox input{width:100%;margin:10px 0}.sharebox a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.sharebox .actions{justify-content:center;flex-wrap:wrap}
 /* the 75-second video */
+.vmodal{position:fixed;inset:0;z-index:70;background:rgba(5,5,6,.9);display:grid;place-items:center;padding:16px}.vmodal[hidden]{display:none}
+body:has(.vmodal:not([hidden])) .fab{display:none}
+.vmodal .vcard{width:min(1100px,100%)}.vmodal video{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;border:1px solid var(--line)}.vmodal .actions{justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
 .vsec{max-width:1080px;margin:0 auto;padding:90px 22px 40px;text-align:center}.vsec h2{margin:6px 0 10px}.vsec .lede{max-width:720px;margin:0 auto 22px}
 .vsec video{width:100%;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(200,145,63,.12)}
 #sheet{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto}
@@ -324,28 +327,7 @@ html{scroll-padding-top:var(--bb)}
 .btn.main,.views button[aria-pressed=true],.fab,.pill,.fillbar .hudbtn,.dbar .dx{color:#17130c}
 .pill.ghost{color:#EDEAE4}
 .top .hbar{flex-wrap:wrap}
-/* narrated demo: captions, controls, highlight ring, tap ripple */
-.demo{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:70;width:min(840px,calc(100vw - 20px));display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.demo[hidden]{display:none}
-.dcap{margin:0;pointer-events:auto;background:rgba(0,0,0,.84);color:#fff;font:600 clamp(16px,2vw,21px)/1.4 Inter,system-ui,sans-serif;padding:10px 18px;border-radius:12px;text-align:center;max-width:100%;min-height:1.4em}
-.demo.nocc .dcap{display:none}
-.dbar{pointer-events:auto;display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px;border-radius:16px;background:rgba(16,16,18,.94);border:1px solid #34343a;box-shadow:0 12px 32px rgba(0,0,0,.5)}
-.dbar button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #4a4a52;background:#1e1e22;color:#ffffff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
-.dbar button:hover{border-color:#E0B467}
-.dbar button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
-.dbar button:disabled{opacity:.35;cursor:default}
-.dbar .dx{padding:0 14px;background:#C8913F;border-color:#C8913F;color:#17130c}
-.dbar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.dinfo{flex:1;min-width:0;color:#d6d0c4;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
-.dinfo b{color:#fff}
-.dprog{height:4px;border-radius:4px;background:#2a2a2e;margin-top:5px;overflow:hidden}.dprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C8913F,#E0B467);transition:width .4s}
-#dring{position:fixed;left:0;top:0;z-index:69;pointer-events:none;border:3px solid #C8913F;border-radius:12px;box-shadow:0 0 0 4px rgba(200,145,63,.25),0 0 24px rgba(200,145,63,.6);transition:transform .35s cubic-bezier(.2,.7,.2,1),width .35s,height .35s}
-#dring[hidden]{display:none}
-#dtap{position:fixed;left:-99px;top:-99px;z-index:69;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #fff;pointer-events:none;opacity:0}
-#dtap.go{animation:tapR .9s ease-out}
-@keyframes tapR{0%{opacity:1;transform:scale(.3);background:rgba(200,145,63,.55)}100%{opacity:0;transform:scale(1.7)}}
-body.in-demo #planner,body.in-demo .hero,body.in-demo #story,body.in-demo .talk,body.in-demo #sheet,body.in-demo .chatbox{pointer-events:none}
-body.in-demo .fab{display:none}
+
 @media(max-width:600px){.dbar{flex-wrap:wrap;gap:4px;padding:6px 8px}.dinfo{order:-1;flex-basis:100%;padding:2px 4px 4px}.dbar button{min-width:40px;min-height:40px;font-size:14px}.dbar .dx{margin-left:auto;padding:0 10px}.dcap{font-size:15px;padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}.parts{display:none}}
 </style>
@@ -367,7 +349,7 @@ body.in-demo .fab{display:none}
     <div class="hlogo"><span class="hcirc"><svg class="hmark" viewBox="0 0 100 100" role="img" aria-label="Vendly logo"><use href="#vmark"/></svg></span><span class="hwm" aria-hidden="true">Vendly</span></div>
     <h1 class="htitle" id="htitle"><span class="w"><span style="--i:0">Plan</span></span> <span class="w"><span style="--i:1">every</span></span> <span class="w"><span style="--i:2">shelf.</span></span> <span class="w"><span style="--i:3">Fill</span></span> <span class="w"><span class="grad" style="--i:4">every lane.</span></span></h1>
     <p class="hsub">A free 3D planner for vending machines. Measure the rails, put every shelf in the right hole, fill the lanes and print the data sheet.</p>
-    <div class="hacts"><button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo · voice &amp; captions</button><a class="pill ghost" href="#video">Watch the video</a><a class="pill ghost" href="#planner">Open the planner</a></div>
+    <div class="hacts"><button type="button" class="pill" data-demo><span aria-hidden="true">▶</span> Watch the demo · voice &amp; captions</button><a class="pill ghost" href="#planner">Open the planner</a></div>
     <a class="down" href="#story" aria-label="Scroll down to the machine"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </div>
   <div class="why">
@@ -549,30 +531,19 @@ body.in-demo .fab{display:none}
 </section>
 
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shhead" hidden></div>
+<div id="vmodal" class="vmodal" role="dialog" aria-modal="true" aria-label="Vendly video" hidden><div class="vcard">
+  <video id="vplay" controls playsinline preload="none" poster="assets/vendly-video-poster.jpg"><source src="assets/vendly-video.mp4" type="video/mp4"></video>
+  <div class="actions"><button type="button" class="btn main" id="vclose">Close</button></div></div></div>
 <div id="sharebox" class="sharebox" role="dialog" aria-modal="true" aria-labelledby="sharehead" hidden></div>
 
 <footer class="talk" id="talk">
   <div class="tglow" data-par="-25" aria-hidden="true"></div>
   <span class="bmark"><svg class="mk" viewBox="0 0 100 100" role="img" aria-label="Vendly logo"><use href="#vmark"/></svg></span>
   <h2 class="words reveal">Ready to plan?</h2>
-  <p class="reveal" style="--d:1">Try it on your own machine, or watch the narrated demo first: every feature, shown in 3D, with voice and captions.</p>
+  <p class="reveal" style="--d:1">Try it on your own machine, or watch the 75-second demo video first: every feature, shown in 3D, with voice and captions.</p>
   <div class="tacts reveal" style="--d:2"><a class="pill" href="#planner">Open the planner</a><button type="button" class="pill ghost" data-demo>▶ Watch the demo</button><button type="button" class="pill ghost" id="talkchat">Ask the helper</button></div>
   <p class="foot">© <span id="yr">2026</span> Vendly · Vending Shelf Planner</p>
 </footer>
-
-<div class="demo" id="demo" role="region" aria-label="Narrated demo" hidden>
-  <p class="dcap" id="dcap" aria-live="polite"></p>
-  <div class="dbar">
-    <button type="button" id="dprev" aria-label="Previous step">⏮</button>
-    <button type="button" id="dplay" aria-label="Pause">❚❚</button>
-    <button type="button" id="dnext" aria-label="Next step">⏭</button>
-    <div class="dinfo"><span id="dnum">1 / 1</span> · <b id="dname"></b><div class="dprog"><i id="dprog"></i></div></div>
-    <button type="button" id="dcc" aria-pressed="true" aria-label="Captions">CC</button>
-    <button type="button" id="dvoice" aria-pressed="true" aria-label="Voice">🔊</button>
-    <button type="button" id="dclose" class="dx">Close demo</button>
-  </div>
-</div>
-<div id="dring" hidden></div><div id="dtap" aria-hidden="true"></div>
 
 <button type="button" class="fab" id="chatfab" aria-expanded="false" aria-controls="chatbox">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12" cy="10.5" r="1.2" fill="currentColor"/><circle cx="15" cy="10.5" r="1.2" fill="currentColor"/></svg>
@@ -1247,9 +1218,9 @@ function moveShelf(sp,k,to){
 let selShelf=null,optOpen=true;
 /* keep the 3D view on screen after a change made from the table below it */
 function showStage(){const st=$('.stage'),r=st.getBoundingClientRect(),vh=innerHeight;
-  if(!document.body.classList.contains('in-demo')&&(r.top>=-4&&r.bottom<=vh+4||r.top<vh*.35&&r.bottom>vh*.65))return;
+  if((r.top>=-4&&r.bottom<=vh+4||r.top<vh*.35&&r.bottom>vh*.65))return;
   /* scroll to the top of the 3D view (it is sticky, so go by the block it sits in); jump if smooth scrolling doesn't run */
-  const y=Math.max(0,scrollY+$('main.wrap').getBoundingClientRect().top-barH()),y0=scrollY;scrollTo({top:y,behavior:reduce||document.body.classList.contains('in-demo')?'auto':'smooth'});
+  const y=Math.max(0,scrollY+$('main.wrap').getBoundingClientRect().top-barH()),y0=scrollY;scrollTo({top:y,behavior:reduce?'auto':'smooth'});
   setTimeout(()=>{if(Math.abs(scrollY-y0)<2&&Math.abs(scrollY-y)>2)scrollTo(0,y)},700)}
 function showPanel(html){const el=$('#shp');el.innerHTML=`<button type="button" class="shx" data-shx="1" aria-label="Close panel">×</button>`+html;el.hidden=false;$('.stage').classList.add('pon')}
 function closePanel(msg){$('#shp').hidden=true;$('.stage').classList.remove('pon');$('#shp').innerHTML='';selShelf=null;$('#hudmsg').textContent=msg||'Tap a shelf to pull it out · tap or right-click a hole to add a shelf'}
@@ -2328,117 +2299,17 @@ function story2D(){SR=null;const cv=$('#storyc');if(!cv)return;const c2=document
   new ResizeObserver(draw).observe(c2.parentElement);draw()}
 
 /* ---------- landing: word splits, particles, bar, reveals, links, the one scroll timeline, the one render loop ---------- */
-/* ---------- narrated demo: a spoken, captioned walkthrough of every feature, played in the live 3D planner ----------
-   it runs on a sample machine; the user's own machines are saved first and put back when it closes */
-const DKEYS=['vsp-m','vsp-s6','vsp2-p','vsp2-l','vsp-who'],DBK='vsp-demo-backup';
-let dm=null;
-const dwait=ms=>new Promise(r=>setTimeout(r,ms));
-const live=tok=>!!dm&&tok===dm.tok;
-const tabTo=t=>{const b=document.querySelector(`[data-tab="${t}"]`);if(b)b.click()};
-const setVal=(sel,v)=>{const el=$(sel);if(!el)return;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
-function see(sel){const el=typeof sel==='string'?$(sel):sel;if(!el)return;const b=el.getBoundingClientRect();if(b.top<barH()+10||b.bottom>innerHeight-170)el.scrollIntoView({block:'center',behavior:'auto'})}
-function ripple(x,y){const d=$('#dtap');d.style.left=x+'px';d.style.top=y+'px';d.classList.remove('go');void d.offsetWidth;d.classList.add('go')}
-/* a tap on the 3D view at a point in the machine: the ring shows where, and (real) the planner gets the same pointer events a finger would send */
-function demoTap(v,real){if(!R)return;const r=R.domElement.getBoundingClientRect(),p=v.clone().project(cam),x=r.left+(p.x+1)/2*r.width,y=r.top+(1-p.y)/2*r.height;ripple(x,y);if(!real)return;
-  const o={clientX:x,clientY:y,button:0,buttons:1,pointerId:7,pointerType:'mouse',isPrimary:true,bubbles:true,cancelable:true};
-  R.domElement.dispatchEvent(new PointerEvent('pointerdown',o));R.domElement.dispatchEvent(new PointerEvent('pointerup',{...o,buttons:0}))}
-const pShelf=i=>{const L=[...shelvesG.children].filter(g=>g.userData.kind!=='spiral').sort((a,b)=>a.userData.slot-b.userData.slot);return L[Math.max(0,Math.min(i,L.length-1))]};
-const edgeOf=g=>g.userData.tray.localToWorld(new THREE.Vector3(0,3,(D-12)/2+1.7));
-function freeHole(){const t=[...(layout?layout.shelves:[]),...(spirals||[])].map(x=>x.slot).sort((a,b)=>a-b),pts=[S.minSlot-1,...t];let best=null;
-  for(let i=1;i<pts.length;i++){const g=pts[i]-pts[i-1];if(!best||g>best.g)best={g,k:Math.round((pts[i]+pts[i-1])/2)}}return Math.min(S.slots-2,Math.max(S.minSlot,best?best.k:20))}
-function demoMachine(){const fl=P_FULL();return {id:'demo-tour',name:'Demo machine',holes:54,hasP:true,hasS:true,pushers:3,spirals:1,
-  drinks:[{name:'Water 1 L',h:29.5,qty:fl},{name:'Coke 500 ml',h:22.5,qty:fl},{name:'Coke 330 ml can',h:12.2,qty:fl-18},{name:'Fanta 330 ml can',h:12.2,qty:12}],
-  snacks:[{name:'Walkers crisps',h:16,qty:SP_FULL()}],layout:null,spLayout:null}}
-const DSTEPS=[
- {n:'Welcome',el:'#planner',say:`Welcome to Vendly, the vending shelf planner. This narrated demo shows every feature on a sample machine, in 3D. Your own machines are kept safe and come back when the demo ends.`,
-  act:async()=>{if(!$('#sheet').hidden)closeSheet();if(!$('#chatbox').hidden)closeChat();if(!who){who='Demo';save('vsp-who',who)}addPick=false;if(!$('#planbody').hidden||!$('.mgrid'))renderDash();toPlanner()}},
- {n:'Your machines',el:'.mgrid',say:`This is the machines dashboard. Each name keeps its own machines. Add machine gives three ways to start: answer a few questions, build it shelf by shelf, or import a file or photo of a planogram.`},
- {n:'Open a machine',el:'#minfo',say:`Let us open a sample machine. It has three pusher shelves for drinks, and one spiral shelf for snacks at the top.`,
-  act:async()=>{const m=demoMachine();machines=machines.filter(x=>x.id!==m.id);machines.push(m);saveM();openMachine(m.id);tabTo('fill');await dwait(300);showStage()}},
- {n:'The 3D machine',el:'.stage',say:`This is the machine in 3D, at true scale. Drag to turn it, and scroll or pinch to zoom in and out.`,
-  act:async tok=>{showStage();view('angle');await dwait(2000);if(!R)return;
-    for(let a=0;a<60&&live(tok);a++){const p=cam.position.clone().sub(ctl.target);p.applyAxisAngle(new THREE.Vector3(0,1,0),-.01);cam.position.copy(ctl.target).add(p);await dwait(30)}}},
- {n:'View buttons',el:'.views',say:`The view buttons jump to set angles: front, angle, side, and close-up.`,
-  act:async tok=>{for(const v of ['front','angle','side','close']){if(!live(tok))return;document.querySelector(`[data-view="${v}"]`).click();await dwait(1500)}}},
- {n:'Pull a shelf out',el:'#shp',say:`Tap a shelf to pull it out, just like opening the machine. A panel opens with the shelf's hole and its checks.`,
-  act:async tok=>{showStage();view('front');await dwait(1600);if(!live(tok)||!R)return;const g=pShelf(1);if(!g)return;demoTap(edgeOf(g),true);await dwait(400);
-    if(live(tok)&&$('#shp').hidden){const t=g.userData.tray;t.userData.tz=pullOut();selShelf={sp:false,k:g.userData.slot};closeCard(false);hudMove(`Shelf at slot ${lab(g.userData.slot)} pulled out · tap it again to push it back`,false)}}},
- {n:'Hole up and down',el:'#shp .shbtns',say:`Hole up and hole down move just this shelf, one hole at a time. The message says straight away if the drinks would touch the shelf above.`,
-  act:async tok=>{await dwait(1200);let b=$('[data-mv="1"]');if(!b||!live(tok))return;b.click();await dwait(2400);b=$('[data-mv="-1"]');if(b&&live(tok))b.click()}},
- {n:'What fits',el:'#shp details',say:`This table shows the tallest drink that fits if you move the shelf a few holes up or down. A tick means it fits, and a warning means it is tight.`,
-  act:async()=>{const d=$('#shp details');if(d)d.open=true}},
- {n:'Look at a bottle',el:'#pcard',say:`Tap any bottle or can to look closer. The camera glides to it, and the card shows its height, the lanes it uses, and its hole.`,
-  act:async tok=>{if(!R)return;showStage();closePanel();shelvesG.children.forEach(g=>{if(g.userData.tray)g.userData.tray.userData.tz=0});view('front');await dwait(1700);if(!live(tok))return;
-    let o=null;const g=pShelf(0);if(g)g.traverse(c=>{if(!o&&c.userData.prod)o=c});if(!o)return;const v=new THREE.Vector3();o.getWorldPosition(v);v.y+=o.userData.prod.h/2;demoTap(v,false);openCard(o)}},
- {n:'Back to the machine',el:'.stage',say:`Tap empty space, or the cross, and the camera glides back.`,act:async tok=>{await dwait(1300);if(live(tok))closeCard(true)}},
- {n:'Add a shelf in a hole',el:'#shp',say:`Tap a hole on the side rail to see its number. Right-click a hole, or press Add a shelf here, to put a new shelf in it. Give the product and its height, then press Add.`,
-  act:async tok=>{const k=freeHole();addForm(k);showStage();await dwait(1500);const n=$('#aName'),h=$('#aH');if(!n||!live(tok))return;
-    for(const ch of 'Red Bull 250 ml can'){if(!live(tok))return;n.value+=ch;await dwait(45)}h.value='13.4';await dwait(1000);if(!live(tok))return;const go=$('[data-addgo]');if(go)addShelf(+go.dataset.addgo)}},
- {n:'Remove a shelf',el:'#shp .shbtns',say:`The panel says if the new shelf touches the shelves above or below it. Remove takes a shelf out again.`,
-  act:async tok=>{await dwait(3000);const b=$('[data-rm]');if(b&&live(tok))b.click()}},
- {n:'Measure',el:'#measbtn',say:`Measure shows the real sizes. Tap a shelf to see its support rail, its pusher, and the gap to the next shelf. Or tap two holes to see the distance between them.`,
-  act:async tok=>{if(!R)return;showStage();view('front');await dwait(1300);if(!live(tok))return;if(!measOn)$('#measbtn').click();await dwait(400);const g=pShelf(1);if(g&&live(tok))demoTap(edgeOf(g),true)}},
- {n:'Support rails only',el:'#railsbox',say:`Support rails only hides the shelves. Type the holes for the pusher and spiral rails, and it checks every gap for you.`,
-  act:async()=>{showStage();if(measOn)$('#measbtn').click();if(!railsOnly)$('#railsbtn').click()}},
- {n:'Next shelf',el:'#p-next',say:`The Next shelf tab answers one question: where does the shelf above go? Give the hole, the tallest drink, and the lanes. The red line in 3D shows the clear height.`,
-  act:async tok=>{if(railsOnly)$('#railsbtn').click();tabTo('next');setVal('#nslot',10);setVal('#nh',22.5);view('angle');see('#p-next');await dwait(4500);if(live(tok))showStage()}},
- {n:'Fill machine',el:'#plist',say:`In Fill machine you list your drinks, with their heights and bottle counts. You can also paste a whole list at once.`,
-  act:async()=>{tabTo('fill');$('#m-empty').click();see('#p-fill')}},
- {n:'Work out shelves',el:'#fillbar',say:`Press Work out shelves. The shelves slide into their holes, and the drinks drop in, tallest at the bottom. The counter shows the lanes filled, and anything left over goes in the tray beside the machine.`,
-  act:async tok=>{showStage();$('#prun').click();await dwait(800);for(let i=0;i<60&&fillSim&&live(tok);i++)await dwait(250)}},
- {n:'Set up the machine',el:'#fres',say:`Set up machine like this saves the plan. The table lists each shelf, its hole, the clear height, and a check.`,
-  act:async()=>{const b=$('#papply');if(b)b.click();see('#fres')}},
- {n:'Pick a hole',el:'#p-pick',say:`Pick a hole lets you choose the hole yourself. Here the Coke shelf moves up to hole 24. That shelf stays put, and the other shelves move to make room if they need to.`,
-  act:async tok=>{tabTo('pick');see('#p-pick');const kp=$('#kprod'),o=kp&&[...kp.options].find(x=>/Coke 500/.test(x.text));if(o){kp.value=o.value;kp.dispatchEvent(new Event('change',{bubbles:true}))}setVal('#kslot',24);await dwait(1800);if(live(tok))$('#kput').click()}},
- {n:'Leftovers',el:'#p-left',say:`Leftovers finds a spot for one more product in the machine as it is now, or a shelf to raise to make room. This sample machine is already full, so it says no spot, and suggests fewer lanes or a new plan in Fill machine.`,
-  act:async()=>{tabTo('left');see('#p-left');setVal('#lname','Monster 500 ml can');setVal('#lh',16.8);setVal('#ll',6);$('#lfind').click()}},
- {n:'Measurements',el:'#mfields',say:`Measurements holds your machine's sizes. Change any value, and every answer in the app updates.`,act:async()=>{tabTo('mach');see('#p-mach')}},
- {n:'Machine now',el:'#layout',say:`Machine now lists every shelf from the bottom up, with its room and its check. Type a new hole here to move a shelf.`,act:async()=>{tabTo('fill');see('#layout')}},
- {n:'Final data sheet',el:'#sheet .shbar',say:`Final data sheet gives every hole, lane, and product. Print it, save it as a PDF, download it for Excel, or copy it.`,act:async()=>{openSheet()}},
- {n:'Helper chat',el:'#chatbox',say:`Need a quick answer? The helper chat answers short questions with numbers, like: 20 Coke, 12 centimetres, where?`,
-  act:async()=>{closeSheet();openChat();answer('20 Coke 12 cm, where?')}},
- {n:'Done',el:null,say:`That is every feature. Close the demo, and your own machines come back. Happy planning!`,act:async()=>{closeChat()}}];
-function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/en-GB/i.test(x.lang)&&/natural|google|sonia|libby|hazel|female/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
-function sayLine(text){return new Promise(res=>{const est=text.split(/\s+/).length*400+700;let g;const done=()=>{clearTimeout(g);res()};
-  if(!dm.voice||!('speechSynthesis' in window)){g=setTimeout(done,est);return}
-  const u=new SpeechSynthesisUtterance(text),v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=1;u.onend=u.onerror=done;g=setTimeout(done,est*2.2+3000);speechSynthesis.speak(u)})}
-/* captions follow the voice one sentence at a time */
-async function speak(text,tok){const lines=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text];
-  for(const l of lines){if(!live(tok))return;$('#dcap').textContent=l.trim();await sayLine(l.trim());if(!live(tok))return;await dwait(150)}}
-function demoUI(){const i=dm.i;$('#dnum').textContent=`${Math.min(i+1,DSTEPS.length)} / ${DSTEPS.length}`;$('#dname').textContent=(DSTEPS[i]||DSTEPS[DSTEPS.length-1]).n;$('#dprog').style.width=(Math.min(i+1,DSTEPS.length)/DSTEPS.length*100)+'%';
-  const p=$('#dplay');p.textContent=dm.playing?'❚❚':'▶';p.setAttribute('aria-label',dm.playing?'Pause':'Play')}
-async function demoGo(i){if(!dm)return;if(i>=DSTEPS.length){demoPause();$('#dcap').textContent='Demo finished. Press Close demo to get your own machines back.';return}
-  dm.i=Math.max(0,i);const tok=++dm.tok,st=DSTEPS[dm.i];if('speechSynthesis' in window)speechSynthesis.cancel();demoUI();dm.el=null;$('#dcap').textContent=((st.say.match(/[^.!?]+[.!?]+/)||[st.say])[0]).trim();
-  const act=(async()=>{try{if(st.act)await st.act(tok)}catch(e){}})();
-  await dwait(350);if(!live(tok))return;dm.el=st.el;
-  await Promise.all([act,speak(st.say,tok)]);
-  if(!live(tok)||!dm.playing)return;await dwait(600);if(live(tok)&&dm.playing)demoGo(dm.i+1)}
-function demoPause(){if(!dm)return;dm.playing=false;dm.tok++;if('speechSynthesis' in window)speechSynthesis.cancel();demoUI()}
-function startDemo(){if(dm)return;
-  try{const o={};DKEYS.forEach(k=>o[k]=localStorage.getItem(k));localStorage.setItem(DBK,JSON.stringify(o))}catch(e){}
-  dm={i:0,tok:0,playing:true,voice:'speechSynthesis' in window,el:null};if(dm.voice)speechSynthesis.getVoices();
-  document.body.classList.add('in-demo');$('#demo').hidden=false;$('#demo').classList.remove('nocc');$('#dcc').setAttribute('aria-pressed','true');$('#dvoice').setAttribute('aria-pressed',String(dm.voice));
-  $('#dvoice').disabled=!dm.voice;demoGo(0);$('#dplay').focus()}
-/* close: put the user's own data back exactly as it was and reload */
-function demoEnd(){if(!dm)return;dm.tok++;dm.playing=false;if('speechSynthesis' in window)speechSynthesis.cancel();$('#dcap').textContent='Putting your own machines back…';$('#dring').hidden=true;
-  setTimeout(()=>{try{const o=JSON.parse(localStorage.getItem(DBK)||'{}');DKEYS.forEach(k=>{if(o[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,o[k])});localStorage.removeItem(DBK);sessionStorage.setItem('vsp-after-demo','1')}catch(e){}
-    location.reload()},250)}
-/* the highlight ring follows the part being explained (moved in the one render loop) */
-function demoFrame(){const r=$('#dring'),el=dm.el?document.querySelector(dm.el):null;
-  if(!el||!el.getClientRects().length){r.hidden=true;return}const b=el.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight||!b.width){r.hidden=true;return}
-  r.hidden=false;r.style.transform=`translate(${Math.round(b.left-6)}px,${Math.round(b.top-6)}px)`;r.style.width=Math.round(b.width+12)+'px';r.style.height=Math.round(b.height+12)+'px'}
-$('#dplay').addEventListener('click',()=>{if(dm.playing)demoPause();else{dm.playing=true;demoGo(dm.i>=DSTEPS.length?0:dm.i)}});
-$('#dnext').addEventListener('click',()=>{dm.playing=true;demoGo(dm.i+1)});
-$('#dprev').addEventListener('click',()=>{dm.playing=true;demoGo(dm.i-1)});
-$('#dcc').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);$('#demo').classList.toggle('nocc',!on)});
-$('#dvoice').addEventListener('click',e=>{dm.voice=!dm.voice;e.currentTarget.setAttribute('aria-pressed',dm.voice);if(!dm.voice&&'speechSynthesis' in window)speechSynthesis.cancel()});
-$('#dclose').addEventListener('click',demoEnd);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dm)demoEnd()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if(b){e.preventDefault();startDemo()}});
+/* "Watch the demo" plays the 75-second video */
+let vBack=null;
+function openVid(){vBack=document.activeElement;const m=$('#vmodal'),v=$('#vplay');m.hidden=false;$('#vclose').focus();try{v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(_){}}
+function closeVid(){const v=$('#vplay');try{v.pause()}catch(_){}$('#vmodal').hidden=true;if(vBack&&vBack.focus)vBack.focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if(b){e.preventDefault();openVid();return}
+  if(e.target.id==='vclose'||e.target.id==='vmodal')closeVid()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#vmodal').hidden)closeVid()});
 
 const vis={p:false,s:false};
 function onScreen(el,f){if(!el)return;if(!('IntersectionObserver' in window))return f(true);new IntersectionObserver(es=>es.forEach(e=>f(e.isIntersecting)),{rootMargin:'120px'}).observe(el)}
-function frame(){if(R&&vis.p)tick();if(SR&&vis.s)storyRender();if(dm)demoFrame()}
+function frame(){if(R&&vis.p)tick();if(SR&&vis.s)storyRender()}
 function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load '+src.split('/').pop()+', check the internet connection'));document.head.appendChild(s)})}
 let tl=null;
 function boot(){
@@ -2456,7 +2327,6 @@ function boot(){
     scrollTo({top:Math.max(0,Math.round(el.getBoundingClientRect().top+scrollY-(id==='story'||id==='top'?0:barH()))),behavior:reduce?'auto':'smooth'});
     if(id==='planner'){const f=el.querySelector('h2');if(f){f.setAttribute('tabindex','-1');f.focus({preventScroll:true})}}});
   $('#talkchat').addEventListener('click',openChat);
-  if(sessionStorage.getItem('vsp-after-demo')){sessionStorage.removeItem('vsp-after-demo');setTimeout(toPlanner,500)}
   story.N=storyShelves().reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.lanes,0),0);
   dots.forEach((d,i)=>d.addEventListener('click',()=>{if(!tl)return;const s=tl.scrollTrigger,f=i?WIN[i][0]+.05:0;scrollTo({top:Math.round(s.start+f*(s.end-s.start))+1,behavior:reduce?'auto':'smooth'})}));
   if(!rm){gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({ignoreMobileResize:true});const bar=document.getElementById('sbar'),panels=[...document.querySelectorAll('.sp')];
